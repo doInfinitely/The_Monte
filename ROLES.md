@@ -12,7 +12,7 @@
 ---
 
 ## Role 01 — CORE CONTRACTS (FOUNDATION)
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent  
 **Owns files:** `src/core/*`, `tests/test_core_*`, `tests/test_etsy_rules.py`  
 **Deliverables:**
 - Pydantic models: `CompsRecord`, `RunResult`, `CapsConfig`, `StageTimings`, `CostMetrics`, enums
@@ -22,7 +22,7 @@
 ---
 
 ## Role 02 — CACHE + KEY SCHEME + TTL
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent  
 **Owns files:** `src/cache/*`, `tests/test_cache.py`  
 **Deliverables:**
 - Cache interface + `SQLiteCache` default
@@ -32,7 +32,7 @@
 ---
 
 ## Role 03 — BROWSER WRAPPER (PLAYWRIGHT + OPTIONAL SELENIUM)
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent  
 **Owns files:** `src/scrapers/browser.py`, `tests/test_browser_wrapper.py`  
 **Deliverables:**
 - `PlaywrightBrowserSession` implementing `BrowserSession`
@@ -77,42 +77,42 @@
 ---
 
 ## Role 08 — PRICE PARSER + NORMALIZATION
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent (Price)  
 **Owns files:** `src/normalize/price.py`, `tests/test_price_parse.py`  
 **Deliverables:** robust parsing of item/shipping/total, currency
 
 ---
 
 ## Role 09 — CONDITION NORMALIZATION
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent (Condition)  
 **Owns files:** `src/normalize/condition.py`, `tests/test_condition.py`  
 **Deliverables:** map raw condition strings -> enum grades
 
 ---
 
 ## Role 10 — BUNDLE / LOT DETECTION
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent (Bundle)  
 **Owns files:** `src/normalize/bundle.py`, `tests/test_bundle.py`  
 **Deliverables:** detect lots/sets/bundles by keywords + quantity hints
 
 ---
 
 ## Role 11 — DEDUPE
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent (Dedupe)  
 **Owns files:** `src/normalize/dedupe.py`, `tests/test_dedupe.py`  
 **Deliverables:** dedupe by source+listing_id, optional fuzzy title
 
 ---
 
 ## Role 12 — RELEVANCE + MATCH SCORING
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent (Score)  
 **Owns files:** `src/normalize/score.py`, `tests/test_score.py`  
 **Deliverables:** deterministic text relevance + final match scoring hooks
 
 ---
 
 ## Role 13 — FILTER + RANK PIPELINE
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent (FilterRank)  
 **Owns files:** `src/normalize/filter_rank.py`, `tests/test_filter_rank.py`  
 **Deliverables:** enforce max kept, remove bundles, deterministic ordering
 
@@ -126,7 +126,7 @@
 ---
 
 ## Role 15 — PRICING STATS + CONFIDENCE + SANITY CLAMP
-**Status:** OPEN  
+**Status:** TAKEN by Cursor Agent  
 **Owns files:** `src/pipeline/pricing.py`, `tests/test_pricing.py`  
 **Deliverables:** median/IQR, recommended, confidence, low evidence, sanity clamp
 
