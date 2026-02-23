@@ -1,0 +1,9 @@
+from __future__ import annotations
+
+from typing import Any, Callable, Optional, Protocol
+
+
+class Cache(Protocol):
+    def get(self, key: str) -> Optional[Any]: ...
+    def set(self, key: str, value: Any, ttl_seconds: int) -> None: ...
+    def wrap(self, key: str, ttl_seconds: int, fn: Callable[[], Any]) -> Any: ...

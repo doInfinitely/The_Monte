@@ -1,0 +1,34 @@
+Conversation transcript (best-effort reconstruction)
+
+User: Lets talk about the scraper, im thinking we scrape Ebay, Etsy, Mercari, Poshmark am I missing any good ones? And what should we capture per listing?
+Assistant: Recommended focusing on sold-comp sources, suggested additional marketplaces (FB Marketplace, OfferUp, Vinted, etc.), and proposed a comps schema (provenance, price normalization, matchability, evidence fields).
+
+User: Okay lets focus on ebay, mercari, and poshmark, cause they expose sold for prices
+Assistant: Confirmed focus and provided a detailed per-listing CompsRecord schema plus cap strategy, dedupe, sold-only hygiene, and source-specific normalization notes.
+
+User: I need this project divvied up so i can use multiple cursor agents simultaneously to build it
+Assistant: Provided parallel workstreams with interfaces, folder layout, acceptance criteria, and per-agent prompts.
+
+User: Python and I guess Playwright is fine my default is selenium
+Assistant: Adapted plan to Python, recommended Playwright-first wrapper with Selenium fallback, and detailed a parallel split aligned to KPIs.
+
+User: Sure
+Assistant: Provided a Makefile-style checklist and integration order.
+
+User: I kinda need agents for the entire project including the MCTS not just the scraper and since it’s cost per token not per agent as many as feasible
+Assistant: Proposed a full-project split including MCTS, visualization, caps/caching, streaming, metrics, and recommended roles.
+
+User: 18 i think, im going to ask them all to pick an untaken role and mark it as taken.
+Assistant: Produced an 18-role board, plus a recommended swap to include MCTS, and suggested CI targets.
+
+User: Sure
+Assistant: Produced CI_CHECKLIST.md + Makefile targets, and offered to generate starter files.
+
+User: Yes please
+Assistant: Generated paste-ready file contents for requirements, stubs, scripts, and tests.
+
+User: Do it
+Assistant: Produced ROLES.md and CI_CHECKLIST.md, offered TASKS.md mapping roles to make targets.
+
+User: Do it and then make a zip file with each of the files you’ve mentioned, and a copy of this entire text from the start of our convo.
+Assistant: (This zip).
