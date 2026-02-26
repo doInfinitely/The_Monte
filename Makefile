@@ -66,7 +66,7 @@ mcts:
 	$(PY) -m scripts.mcts_run --ref "$(REF)" --max_variants $(MAX_VARIANTS) --budget $(BUDGET)
 
 test-mcts:
-	pytest -q tests/test_mcts_tree.py tests/test_mcts_ucb.py tests/test_mcts_parallel.py tests/test_mcts_events.py tests/test_mcts_runner.py
+	pytest -q tests/test_mcts_tree.py tests/test_mcts_ucb.py tests/test_mcts_parallel.py tests/test_mcts_events.py tests/test_mcts_runner.py tests/test_mcts_reward.py
 
 test-tuning:
 	pytest -q tests/test_tuning_analysis.py

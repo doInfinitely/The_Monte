@@ -34,9 +34,57 @@ OPERATOR_FAMILIES = [
 ]
 
 
+_OPERATOR_REWRITES: Dict[str, str] = {
+    "tight_json": (
+        "\n\n## Operator: tight_json\n"
+        "Output ONLY the raw JSON object. No markdown fences, no commentary, "
+        "no explanations before or after. Every field must be present. "
+        "Keep prose values (title, description) concise and direct. "
+        "Minimize whitespace in output."
+    ),
+    "evidence_first": (
+        "\n\n## Operator: evidence_first\n"
+        "Before generating the listing, internally review the comparable sales data. "
+        "Cite specific comp prices and titles to justify your recommended price in the description. "
+        "In the description, reference at least 2 comparable sales with their sold prices. "
+        "Tags should match keywords found in top-performing comps."
+    ),
+    "speed_policy": (
+        "\n\n## Operator: speed_policy\n"
+        "Be maximally concise. Title: under 80 characters. Description: under 100 words. "
+        "Tags: single-word or two-word phrases only. Materials: list only what is clearly visible. "
+        "Flaws: one sentence max. Skip category_hints if uncertain. "
+        "Prioritize speed and brevity over completeness."
+    ),
+    "detail_heavy": (
+        "\n\n## Operator: detail_heavy\n"
+        "Provide comprehensive detail. Description should be 300-500 words covering: "
+        "precise item identification, condition assessment (note every visible flaw, scratch, "
+        "patina, wear pattern), estimated dimensions, materials with specificity "
+        "(e.g., 'hand-thrown stoneware with ash glaze' not just 'ceramic'), "
+        "provenance or era if determinable, and styling suggestions for the buyer. "
+        "Use all 13 tags with highly specific long-tail phrases."
+    ),
+    "minimal": (
+        "\n\n## Operator: minimal\n"
+        "Bare minimum fields. Title: item name + one key attribute. "
+        "Description: 2-3 sentences only — what it is, condition, price justification. "
+        "Tags: use broad, high-volume search terms. "
+        "Materials: only the primary material. Flaws: 'None observed' if clean. "
+        "Omit anything speculative."
+    ),
+}
+
+
+def _real_expand_fn(parent_prompt: str, operator: str) -> str:
+    """Produce a meaningful system prompt variant by appending operator-specific guidance."""
+    suffix = _OPERATOR_REWRITES.get(operator, f"\n\n## Operator: {operator}")
+    return parent_prompt + suffix
+
+
 def _default_expand_fn(parent_prompt: str, operator: str) -> str:
-    """Trivial expansion: append operator tag to parent prompt."""
-    return f"{parent_prompt}\n[operator:{operator}]"
+    """Alias kept for backward compatibility; delegates to real expansion."""
+    return _real_expand_fn(parent_prompt, operator)
 
 
 # -- config ----------------------------------------------------------------

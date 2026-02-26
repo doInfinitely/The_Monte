@@ -1,28 +1,176 @@
+"""Full MCTS prompt-optimization runner.
+
+Usage::
+
+    python -m scripts.mcts_run --ref samples/ref_25/ --budget 50.0 --max_variants 15 --port 8000
+"""
+from __future__ import annotations
+
 import argparse
+import asyncio
+import glob
 import json
+import logging
 import os
+import random
+import threading
+from pathlib import Path
 
-# TODO: implement bounded MCTS runner in src/mcts/runner.py
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--ref", required=True)
-    ap.add_argument("--max_variants", type=int, default=15)
-    ap.add_argument("--budget", type=float, default=100.0)
-    args = ap.parse_args()
+import uvicorn
+from fastapi import FastAPI
 
+from src.mcts.runner import MCTSRunner, MCTSConfig, _real_expand_fn
+from src.mcts.events import EventStore
+from src.mcts.reward import compute_reward
+from src.pipeline.orchestrator import run_flow_with_prompt
+from src.viz.server import configure as viz_configure, router as viz_router
+from src.viz.params import TuningParams
+
+log = logging.getLogger(__name__)
+
+ROOT_PROMPT_PATH = Path(__file__).resolve().parent.parent / "src" / "mcts" / "root_prompt.txt"
+DEFAULT_EVENTS_DB = "results/mcts/events.db"
+
+
+def _collect_images(ref_dir: str) -> list[str]:
+    """Glob the reference directory for image files."""
+    patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif"]
+    images: list[str] = []
+    for pat in patterns:
+        images.extend(glob.glob(os.path.join(ref_dir, pat)))
+        images.extend(glob.glob(os.path.join(ref_dir, "**", pat), recursive=True))
+    # deduplicate while preserving order
+    seen: set[str] = set()
+    unique: list[str] = []
+    for p in images:
+        real = os.path.realpath(p)
+        if real not in seen:
+            seen.add(real)
+            unique.append(p)
+    return sorted(unique)
+
+
+def _build_evaluator(ref_images: list[str]):
+    """Return an async evaluate_fn that picks a random ref image, runs the
+    pipeline with the prompt variant, and returns compute_reward(rr)."""
+
+    async def evaluate(prompt_text: str) -> float:
+        image_path = random.choice(ref_images)
+        log.info("Evaluating prompt on image: %s", image_path)
+        try:
+            rr = await run_flow_with_prompt(image_path=image_path, system_prompt=prompt_text)
+            reward = compute_reward(rr)
+            log.info("Reward=%.3f for image=%s", reward, os.path.basename(image_path))
+            return reward
+        except Exception:
+            log.exception("Evaluation failed for image %s", image_path)
+            return 0.0
+
+    return evaluate
+
+
+def _start_server(app: FastAPI, port: int) -> None:
+    """Run uvicorn in a daemon thread so it doesn't block the MCTS loop."""
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    log.info("Dashboard available at http://127.0.0.1:%d/viz/", port)
+
+
+async def _main(args: argparse.Namespace) -> None:
+    # 1. Collect reference images
+    ref_images = _collect_images(args.ref)
+    if not ref_images:
+        print(f"ERROR: No images found in {args.ref}")
+        return
+    print(f"Found {len(ref_images)} reference image(s) in {args.ref}")
+
+    # 2. Load root prompt
+    root_prompt = ROOT_PROMPT_PATH.read_text(encoding="utf-8").strip()
+    print(f"Root prompt loaded ({len(root_prompt)} chars)")
+
+    # 3. Create event store
     os.makedirs("results/mcts", exist_ok=True)
+    events_db = args.events_db or DEFAULT_EVENTS_DB
+    event_store = EventStore(db_path=events_db)
+    print(f"Event store: {events_db}")
+
+    # 4. Build evaluator
+    evaluate_fn = _build_evaluator(ref_images)
+
+    # 5. Configure MCTS runner
+    cfg = MCTSConfig(
+        budget_usd=args.budget,
+        max_variants=args.max_variants,
+        num_workers=args.workers,
+        cost_per_eval_usd=args.cost_per_eval,
+    )
+    runner = MCTSRunner(
+        config=cfg,
+        evaluate_fn=evaluate_fn,
+        expand_fn=_real_expand_fn,
+        event_store=event_store,
+    )
+
+    # 6. Wire up visualization dashboard
+    params = TuningParams()
+    viz_configure(runner.tree, runner.pool, event_store, params)
+
+    # 7. Start FastAPI server in background thread
+    app = FastAPI(title="MCTS Prompt Optimizer")
+    app.include_router(viz_router)
+    _start_server(app, args.port)
+
+    # 8. Run MCTS
+    print(f"Starting MCTS: budget=${cfg.budget_usd}, max_variants={cfg.max_variants}, workers={cfg.num_workers}")
+    print(f"Dashboard: http://127.0.0.1:{args.port}/viz/")
+    result = await runner.run(root_prompt)
+
+    # 9. Write results
     report = {
-        "status": "stub",
-        "ref": args.ref,
-        "max_variants": args.max_variants,
-        "budget": args.budget,
-        "note": "Implement src/mcts/* and have this call the orchestrator evaluator.",
+        "status": "completed",
+        "best_node_id": result.best_node_id,
+        "best_reward": result.best_reward,
+        "total_evals": result.total_evals,
+        "total_cost_usd": result.total_cost_usd,
+        "variant_stats": result.variant_stats,
+        "ref_dir": args.ref,
+        "ref_images": len(ref_images),
+        "budget_usd": cfg.budget_usd,
+        "max_variants": cfg.max_variants,
     }
+
     with open("results/mcts/report.json", "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
+
     with open("results/mcts/best_prompt.txt", "w", encoding="utf-8") as f:
-        f.write("STUB_PROMPT\n")
-    print(json.dumps(report, indent=2))
+        f.write(result.best_prompt)
+
+    print("\n=== MCTS Complete ===")
+    print(f"Best reward:  {result.best_reward:.4f}")
+    print(f"Best node:    {result.best_node_id}")
+    print(f"Total evals:  {result.total_evals}")
+    print(f"Total cost:   ${result.total_cost_usd:.2f}")
+    print(f"Report:       results/mcts/report.json")
+    print(f"Best prompt:  results/mcts/best_prompt.txt")
+
+    event_store.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Run MCTS prompt optimization")
+    ap.add_argument("--ref", required=True, help="Path to reference image directory")
+    ap.add_argument("--budget", type=float, default=100.0, help="Budget in USD")
+    ap.add_argument("--max_variants", type=int, default=15, help="Max tree nodes")
+    ap.add_argument("--workers", type=int, default=4, help="Number of parallel workers")
+    ap.add_argument("--port", type=int, default=8000, help="Dashboard port")
+    ap.add_argument("--cost_per_eval", type=float, default=0.02, help="Cost per evaluation in USD")
+    ap.add_argument("--events_db", type=str, default=None, help="Path to events SQLite DB")
+    args = ap.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    asyncio.run(_main(args))
 
 
 if __name__ == "__main__":

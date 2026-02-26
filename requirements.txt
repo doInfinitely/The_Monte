@@ -27,6 +27,9 @@ websockets>=12.0,<14
 # Tuning agent (Claude API)
 anthropic>=0.40,<1
 
+# Vision listing generation (OpenAI)
+openai>=1.30,<2
+
 # Lint/format (optional but recommended)
 ruff>=0.3,<1
 black>=24.2,<25

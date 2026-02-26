@@ -10,5 +10,6 @@ from .parallel import (
     WorkerState,
     WorkerInfo,
 )
-from .runner import MCTSRunner, MCTSConfig, MCTSResult
+from .runner import MCTSRunner, MCTSConfig, MCTSResult, _real_expand_fn
 from .events import EventStore, EventType, MCTSEvent
+from .reward import compute_reward
