@@ -1,1 +1,303 @@
-# TODO: bounded runner calling orchestrator evaluator
+"""Bounded MCTS runner — main loop calling the pipeline evaluator."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional
+
+from ..core.config import settings
+from .tree import MCTSTree, MCTSNode
+from .ucb import select_child
+from .parallel import (
+    WorkerPool,
+    WorkerState,
+    apply_virtual_loss,
+    release_virtual_loss,
+    try_lock,
+    unlock,
+)
+
+log = logging.getLogger(__name__)
+
+# -- operator families for expansion --------------------------------------
+
+OPERATOR_FAMILIES = [
+    "tight_json",
+    "evidence_first",
+    "speed_policy",
+    "detail_heavy",
+    "minimal",
+]
+
+
+def _default_expand_fn(parent_prompt: str, operator: str) -> str:
+    """Trivial expansion: append operator tag to parent prompt."""
+    return f"{parent_prompt}\n[operator:{operator}]"
+
+
+# -- config ----------------------------------------------------------------
+
+@dataclass
+class MCTSConfig:
+    budget_usd: float = settings.mcts_budget_usd
+    max_variants: int = settings.mcts_max_variants
+    c: float = settings.ucb_c
+    vl_n: float = settings.vl_n
+    vl_w: float = settings.vl_w
+    num_workers: int = 4
+    # progressive widening: |children| <= k * N^alpha
+    pw_k: float = 2.0
+    pw_alpha: float = 0.5
+    # cost per evaluation in USD (for budget tracking)
+    cost_per_eval_usd: float = 0.02
+    # operator families
+    operators: List[str] = field(default_factory=lambda: list(OPERATOR_FAMILIES))
+
+
+# -- result ----------------------------------------------------------------
+
+@dataclass
+class MCTSResult:
+    best_prompt: str = ""
+    best_reward: float = 0.0
+    best_node_id: str = ""
+    total_evals: int = 0
+    total_cost_usd: float = 0.0
+    variant_stats: List[Dict[str, Any]] = field(default_factory=list)
+
+
+# -- runner ----------------------------------------------------------------
+
+class MCTSRunner:
+    """Bounded MCTS runner with budget cap and progressive widening."""
+
+    def __init__(
+        self,
+        config: MCTSConfig,
+        evaluate_fn: Optional[Callable] = None,
+        expand_fn: Optional[Callable] = None,
+        event_store: Any = None,
+    ) -> None:
+        self.cfg = config
+        self.tree = MCTSTree()
+        self.pool = WorkerPool(config.num_workers)
+        self.evaluate_fn = evaluate_fn or self._default_evaluate
+        self.expand_fn = expand_fn or _default_expand_fn
+        self.event_store = event_store
+        self.total_cost_usd: float = 0.0
+        self.total_evals: int = 0
+        self._stop = False
+
+    # -- public API --------------------------------------------------------
+
+    async def run(self, root_prompt: str) -> MCTSResult:
+        """Execute the MCTS loop until budget or variant cap is reached."""
+        self.tree.add_node(root_prompt, operator="root", node_id="root")
+        # initial expansion from root
+        self._expand_node("root")
+
+        while not self._should_stop():
+            # pick any idle worker
+            worker = self._pick_idle_worker()
+            if worker is None:
+                await asyncio.sleep(0.01)
+                continue
+            await self._worker_iteration(worker.worker_id)
+
+        return self._build_result()
+
+    def stop(self) -> None:
+        self._stop = True
+
+    # -- single worker iteration -------------------------------------------
+
+    async def _worker_iteration(self, worker_id: str) -> None:
+        worker = self.pool.get_worker(worker_id)
+
+        # 1. SELECT
+        worker.set_state(WorkerState.SELECTING)
+        path = self._select_path()
+        worker.current_path = path
+        leaf_id = path[-1]
+        self._log_event(worker_id, "SELECT_PATH", leaf_id, path=path)
+
+        # 2. APPLY VIRTUAL LOSS
+        apply_virtual_loss(self.tree, path)
+        self._log_event(worker_id, "APPLY_VL", leaf_id, path=path)
+
+        # 3. TRY LOCK
+        leaf = self.tree.get_node(leaf_id)
+        worker.set_state(WorkerState.WAITING_FOR_LOCK)
+        self._log_event(worker_id, "LOCK_ATTEMPT", leaf_id)
+
+        if not try_lock(leaf, worker_id):
+            self.pool.record_collision()
+            release_virtual_loss(self.tree, path)
+            self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
+            worker.set_state(WorkerState.IDLE)
+            return
+
+        worker.locked_leaf = leaf_id
+
+        # 4. EVALUATE
+        worker.set_state(WorkerState.EVALUATING)
+        batch_id = str(uuid.uuid4())[:8]
+        worker.current_batch_id = batch_id
+        self._log_event(worker_id, "EVAL_START", leaf_id, meta={"batch_id": batch_id})
+
+        t0 = time.time()
+        reward = await self.evaluate_fn(leaf.prompt_text)
+        duration = time.time() - t0
+
+        self.total_evals += 1
+        self.total_cost_usd += self.cfg.cost_per_eval_usd
+        self.pool.record_eval()
+        self._log_event(
+            worker_id, "EVAL_END", leaf_id,
+            meta={"batch_id": batch_id, "reward": reward, "duration": duration},
+        )
+
+        # 5. BACKPROP
+        worker.set_state(WorkerState.BACKPROP)
+        self._backprop(path, reward)
+        self._log_event(worker_id, "BACKPROP_DONE", leaf_id, meta={"reward": reward})
+
+        # 6. EXPAND (progressive widening)
+        if self._should_expand(leaf):
+            self._expand_node(leaf_id)
+
+        # 7. UNLOCK + RELEASE VL
+        unlock(leaf, worker_id)
+        release_virtual_loss(self.tree, path)
+        self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
+
+        worker.locked_leaf = None
+        worker.current_path = []
+        worker.current_batch_id = None
+        worker.set_state(WorkerState.IDLE)
+
+    # -- selection ---------------------------------------------------------
+
+    def _select_path(self) -> List[str]:
+        """Walk from root selecting children by UCB until a leaf is reached."""
+        path = [self.tree.root_id]
+        node_id = self.tree.root_id
+        while True:
+            children = self.tree.get_children(node_id)
+            if not children:
+                break
+            chosen = select_child(
+                self.tree.get_node(node_id),
+                children,
+                self.cfg.c,
+                self.cfg.vl_n,
+                self.cfg.vl_w,
+            )
+            if chosen is None:
+                break
+            path.append(chosen.node_id)
+            node_id = chosen.node_id
+        return path
+
+    # -- backpropagation ---------------------------------------------------
+
+    def _backprop(self, path: List[str], reward: float) -> None:
+        for nid in path:
+            node = self.tree.get_node(nid)
+            node.N += 1
+            node.W += reward
+
+    # -- expansion ---------------------------------------------------------
+
+    def _should_expand(self, node: MCTSNode) -> bool:
+        """Progressive widening: |children| <= k * N^alpha."""
+        max_children = self.cfg.pw_k * math.pow(max(node.N, 1), self.cfg.pw_alpha)
+        return len(node.children) < max_children
+
+    def _expand_node(self, node_id: str) -> None:
+        parent = self.tree.get_node(node_id)
+        existing_ops = set()
+        for cid in parent.children:
+            existing_ops.add(self.tree.get_node(cid).created_by_operator)
+
+        for op in self.cfg.operators:
+            if op in existing_ops:
+                continue
+            max_children = self.cfg.pw_k * math.pow(max(parent.N, 1), self.cfg.pw_alpha)
+            if len(parent.children) >= max_children:
+                break
+            prompt = self.expand_fn(parent.prompt_text, op)
+            child = self.tree.add_node(prompt, parent_id=node_id, operator=op)
+            self._log_event("system", "EXPAND", child.node_id, meta={"operator": op})
+
+    # -- budget / stop condition -------------------------------------------
+
+    def _should_stop(self) -> bool:
+        if self._stop:
+            return True
+        if self.total_cost_usd >= self.cfg.budget_usd:
+            return True
+        if self.tree.node_count() >= self.cfg.max_variants:
+            return True
+        return False
+
+    # -- helpers -----------------------------------------------------------
+
+    def _pick_idle_worker(self):
+        for w in self.pool.workers.values():
+            if w.state == WorkerState.IDLE:
+                return w
+        return None
+
+    def _build_result(self) -> MCTSResult:
+        best_node: Optional[MCTSNode] = None
+        best_q = -math.inf
+        stats = []
+        for n in self.tree.nodes.values():
+            if n.N > 0:
+                stats.append({
+                    "node_id": n.node_id,
+                    "operator": n.created_by_operator,
+                    "N": n.N,
+                    "Q": n.Q,
+                    "depth": n.depth,
+                })
+                if n.Q > best_q:
+                    best_q = n.Q
+                    best_node = n
+        return MCTSResult(
+            best_prompt=best_node.prompt_text if best_node else "",
+            best_reward=best_q if best_node else 0.0,
+            best_node_id=best_node.node_id if best_node else "",
+            total_evals=self.total_evals,
+            total_cost_usd=self.total_cost_usd,
+            variant_stats=stats,
+        )
+
+    @staticmethod
+    async def _default_evaluate(prompt_text: str) -> float:
+        """Placeholder evaluator returning a hash-based pseudo-reward."""
+        h = hash(prompt_text) % 1000
+        return h / 1000.0
+
+    def _log_event(
+        self,
+        worker_id: str,
+        event_type: str,
+        node_id: str,
+        path: Optional[List[str]] = None,
+        meta: Optional[Dict] = None,
+    ) -> None:
+        if self.event_store is None:
+            return
+        self.event_store.log_event(
+            worker_id=worker_id,
+            event_type=event_type,
+            node_id=node_id,
+            path=path or [],
+            meta=meta or {},
+        )

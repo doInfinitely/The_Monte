@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import FastAPI
 from sse_starlette.sse import EventSourceResponse
 from ..pipeline.orchestrator import run_flow
+from ..viz.server import router as viz_router, broadcast_loop
 
 app = FastAPI()
+app.include_router(viz_router)
+
+
+@app.on_event("startup")
+async def startup():
+    asyncio.create_task(broadcast_loop())
 
 
 @app.get("/health")

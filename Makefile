@@ -66,7 +66,13 @@ mcts:
 	$(PY) -m scripts.mcts_run --ref "$(REF)" --max_variants $(MAX_VARIANTS) --budget $(BUDGET)
 
 test-mcts:
-	pytest -q tests/test_mcts_ucb.py tests/test_mcts_parallel.py tests/test_mcts_runner.py
+	pytest -q tests/test_mcts_tree.py tests/test_mcts_ucb.py tests/test_mcts_parallel.py tests/test_mcts_events.py tests/test_mcts_runner.py
+
+test-tuning:
+	pytest -q tests/test_tuning_analysis.py
+
+viz:
+	$(PY) -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000 --reload
 
 # --- meta ---
 test-all:
