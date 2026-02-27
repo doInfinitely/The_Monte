@@ -43,7 +43,7 @@ test-pipeline-unit:
 
 # --- orchestrator / api ---
 test-orchestrator:
-	pytest -q tests/test_orchestrator.py
+	pytest -q tests/test_orchestrator.py tests/test_api.py
 
 serve:
 	$(PY) -m src.api.app
