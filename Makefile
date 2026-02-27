@@ -37,9 +37,9 @@ scrape-smoke:
 test-normalize:
 	pytest -q tests/test_price_parse.py tests/test_condition.py tests/test_bundle.py tests/test_dedupe.py tests/test_score.py tests/test_filter_rank.py
 
-# --- pipeline unit tests (pricing + listing) ---
+# --- pipeline unit tests (pricing + listing + fast_id + query_builder + stream) ---
 test-pipeline-unit:
-	pytest -q tests/test_pricing.py tests/test_listing.py
+	pytest -q tests/test_pricing.py tests/test_listing.py tests/test_fast_id.py tests/test_query_builder.py tests/test_stream.py
 
 # --- orchestrator / api ---
 test-orchestrator:
@@ -60,6 +60,10 @@ report:
 
 test-report:
 	pytest -q tests/test_report.py
+
+# --- metrics ---
+test-metrics:
+	pytest -q tests/test_metrics.py tests/test_metrics_report.py
 
 # --- MCTS ---
 mcts:
