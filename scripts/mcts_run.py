@@ -70,8 +70,8 @@ def _build_evaluator(ref_images: list[str]):
 
 
 def _start_server(app: FastAPI, port: int) -> None:
-    """Run uvicorn in a daemon thread so it doesn't block the MCTS loop."""
-    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    """Run uvicorn in a background thread."""
+    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning")
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -154,8 +154,17 @@ async def _main(args: argparse.Namespace) -> None:
     print(f"Total cost:   ${result.total_cost_usd:.2f}")
     print(f"Report:       results/mcts/report.json")
     print(f"Best prompt:  results/mcts/best_prompt.txt")
+    print(f"\nDashboard still live at http://127.0.0.1:{args.port}/viz/")
+    print("Press Ctrl+C to exit.")
 
-    event_store.close()
+    # Keep process alive so the dashboard stays accessible
+    try:
+        while True:
+            await asyncio.sleep(1)
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        pass
+    finally:
+        event_store.close()
 
 
 def main():

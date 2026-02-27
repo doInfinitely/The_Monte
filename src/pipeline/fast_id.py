@@ -70,9 +70,17 @@ async def fast_id_candidates(image_path: str) -> List[Dict[str, Any]]:
         raw = resp.choices[0].message.content or "[]"
         data = json.loads(raw)
 
-        # Handle both bare [...] and wrapped {"candidates": [...]}
+        # Handle: bare [...], wrapped {"candidates": [...]}, or single {"name": ...}
         if isinstance(data, dict):
-            candidates = data.get("candidates", data.get("items", []))
+            if "candidates" in data:
+                candidates = data["candidates"]
+            elif "items" in data:
+                candidates = data["items"]
+            elif "name" in data:
+                # Single candidate returned as a flat object
+                candidates = [data]
+            else:
+                candidates = []
         elif isinstance(data, list):
             candidates = data
         else:

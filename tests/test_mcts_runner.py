@@ -41,7 +41,9 @@ def test_runner_variant_cap():
     )
     runner = MCTSRunner(config=cfg)
     result = asyncio.run(runner.run("variant test"))
-    assert runner.tree.node_count() <= 8  # small margin for expansion
+    # Stop condition counts evaluated nodes (N > 0), not total tree size
+    evaluated = sum(1 for n in runner.tree.nodes.values() if n.N > 0)
+    assert evaluated <= 8  # small margin over max_variants=6
 
 
 def test_runner_custom_evaluator():

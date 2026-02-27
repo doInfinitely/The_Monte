@@ -171,3 +171,25 @@ async def test_results_capped_at_5(tmp_path):
         importlib.reload(mod)
 
     assert len(result) == 5
+
+
+@pytest.mark.asyncio
+async def test_success_single_object(tmp_path):
+    """Parse a single flat candidate object (no array wrapper)."""
+    img = tmp_path / "test.jpg"
+    img.write_bytes(b"\xff\xd8\xff\xe0fake")
+
+    single = {"name": "Nike Air Max 90", "brand": "Nike", "model": "Air Max 90", "confidence": 0.95}
+
+    mock_openai = _setup_openai_mock(json.dumps(single))
+
+    with patch.dict("sys.modules", {"openai": mock_openai}):
+        import importlib
+        import src.pipeline.fast_id as mod
+        importlib.reload(mod)
+        result = await mod.fast_id_candidates(str(img))
+        importlib.reload(mod)
+
+    assert len(result) == 1
+    assert result[0]["name"] == "Nike Air Max 90"
+    assert result[0]["confidence"] == 0.95

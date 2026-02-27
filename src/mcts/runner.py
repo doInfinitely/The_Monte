@@ -289,7 +289,10 @@ class MCTSRunner:
             return True
         if self.total_cost_usd >= self.cfg.budget_usd:
             return True
-        if self.tree.node_count() >= self.cfg.max_variants:
+        # Count evaluated nodes (N > 0), not total tree size, so
+        # unexpanded children don't prematurely end the run.
+        evaluated = sum(1 for n in self.tree.nodes.values() if n.N > 0)
+        if evaluated >= self.cfg.max_variants:
             return True
         return False
 
