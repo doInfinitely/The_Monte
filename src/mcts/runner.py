@@ -129,6 +129,7 @@ class MCTSRunner:
         evaluate_fn: Optional[Callable] = None,
         expand_fn: Optional[Callable] = None,
         event_store: Any = None,
+        tuning_params: Any = None,
     ) -> None:
         self.cfg = config
         self.tree = MCTSTree()
@@ -136,6 +137,7 @@ class MCTSRunner:
         self.evaluate_fn = evaluate_fn or self._default_evaluate
         self.expand_fn = expand_fn or _default_expand_fn
         self.event_store = event_store
+        self.tuning_params = tuning_params
         self.total_cost_usd: float = 0.0
         self.total_evals: int = 0
         self._stop = False
@@ -228,10 +230,20 @@ class MCTSRunner:
         worker.current_batch_id = None
         worker.set_state(WorkerState.IDLE)
 
+    # -- live UCB params ---------------------------------------------------
+
+    def _ucb_params(self) -> tuple:
+        """Return (c, vl_n, vl_w) from TuningParams if wired, else from config."""
+        if self.tuning_params is not None:
+            p = self.tuning_params.get()
+            return p["c"], p["vl_n"], p["vl_w"]
+        return self.cfg.c, self.cfg.vl_n, self.cfg.vl_w
+
     # -- selection ---------------------------------------------------------
 
     def _select_path(self) -> List[str]:
         """Walk from root selecting children by UCB until a leaf is reached."""
+        c, vl_n, vl_w = self._ucb_params()
         path = [self.tree.root_id]
         node_id = self.tree.root_id
         while True:
@@ -241,9 +253,9 @@ class MCTSRunner:
             chosen = select_child(
                 self.tree.get_node(node_id),
                 children,
-                self.cfg.c,
-                self.cfg.vl_n,
-                self.cfg.vl_w,
+                c,
+                vl_n,
+                vl_w,
             )
             if chosen is None:
                 break

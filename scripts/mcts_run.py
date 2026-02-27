@@ -23,6 +23,7 @@ from src.mcts.runner import MCTSRunner, MCTSConfig, _real_expand_fn
 from src.mcts.events import EventStore
 from src.mcts.reward import compute_reward
 from src.pipeline.orchestrator import run_flow_with_prompt
+from src.tuning.agent import TuningAgent
 from src.viz.server import configure as viz_configure, router as viz_router
 from src.viz.params import TuningParams
 
@@ -99,7 +100,8 @@ async def _main(args: argparse.Namespace) -> None:
     # 4. Build evaluator
     evaluate_fn = _build_evaluator(ref_images)
 
-    # 5. Configure MCTS runner
+    # 5. Configure MCTS runner with live tuning params
+    params = TuningParams()
     cfg = MCTSConfig(
         budget_usd=args.budget,
         max_variants=args.max_variants,
@@ -111,10 +113,10 @@ async def _main(args: argparse.Namespace) -> None:
         evaluate_fn=evaluate_fn,
         expand_fn=_real_expand_fn,
         event_store=event_store,
+        tuning_params=params,
     )
 
     # 6. Wire up visualization dashboard
-    params = TuningParams()
     viz_configure(runner.tree, runner.pool, event_store, params)
 
     # 7. Start FastAPI server in background thread
@@ -122,12 +124,32 @@ async def _main(args: argparse.Namespace) -> None:
     app.include_router(viz_router)
     _start_server(app, args.port)
 
-    # 8. Run MCTS
+    # 8. Start tuning agent in background
+    tuning_agent = TuningAgent(
+        tree=runner.tree,
+        pool=runner.pool,
+        event_store=event_store,
+        params=params,
+        auto_apply=args.auto_tune,
+        interval_seconds=args.tune_interval,
+    )
+    tuning_task = asyncio.create_task(tuning_agent.run_loop())
+    print(f"Tuning agent: interval={args.tune_interval}s, auto_apply={args.auto_tune}")
+
+    # 9. Run MCTS
     print(f"Starting MCTS: budget=${cfg.budget_usd}, max_variants={cfg.max_variants}, workers={cfg.num_workers}")
     print(f"Dashboard: http://127.0.0.1:{args.port}/viz/")
     result = await runner.run(root_prompt)
 
-    # 9. Write results
+    # Stop tuning agent after MCTS completes
+    tuning_agent.stop()
+    tuning_task.cancel()
+    try:
+        await tuning_task
+    except asyncio.CancelledError:
+        pass
+
+    # 10. Write results
     report = {
         "status": "completed",
         "best_node_id": result.best_node_id,
@@ -176,6 +198,8 @@ def main():
     ap.add_argument("--port", type=int, default=8000, help="Dashboard port")
     ap.add_argument("--cost_per_eval", type=float, default=0.02, help="Cost per evaluation in USD")
     ap.add_argument("--events_db", type=str, default=None, help="Path to events SQLite DB")
+    ap.add_argument("--auto_tune", action="store_true", help="Auto-apply tuning agent recommendations")
+    ap.add_argument("--tune_interval", type=float, default=60.0, help="Tuning agent interval in seconds")
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
