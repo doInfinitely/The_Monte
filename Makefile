@@ -25,9 +25,9 @@ test-core:
 test-cache:
 	pytest -q tests/test_cache.py
 
-# --- scrapers (offline fixtures) ---
+# --- scrapers (offline fixtures + aggregator) ---
 test-scrapers-fixtures:
-	pytest -q tests/test_scraper_ebay.py tests/test_scraper_mercari.py tests/test_scraper_poshmark.py
+	pytest -q tests/test_scraper_ebay.py tests/test_scraper_mercari.py tests/test_scraper_poshmark.py tests/test_scraper_aggregator.py
 
 # optional live smoke (not in CI)
 scrape-smoke:
@@ -74,6 +74,12 @@ test-mcts:
 
 test-tuning:
 	pytest -q tests/test_tuning_analysis.py
+
+test-viz:
+	pytest -q tests/test_viz.py
+
+test-browser:
+	pytest -q tests/test_browser_wrapper.py
 
 viz:
 	$(PY) -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000 --reload

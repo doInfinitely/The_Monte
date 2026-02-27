@@ -395,7 +395,7 @@ class TestSeleniumStubMocked:
     @pytest.mark.asyncio
     async def test_get(self, mock_driver, mock_selenium_module):
         with patch.dict("sys.modules", mock_selenium_module):
-            with patch("src.scrapers.browser.asyncio.to_thread", new_callable=lambda: _sync_to_thread):
+            with patch("src.scrapers.browser.asyncio.to_thread", new=_fake_to_thread):
                 s = SeleniumBrowserSession()
                 s._driver = mock_driver
                 await s.get("https://example.com")
@@ -404,7 +404,7 @@ class TestSeleniumStubMocked:
     @pytest.mark.asyncio
     async def test_content(self, mock_driver, mock_selenium_module):
         with patch.dict("sys.modules", mock_selenium_module):
-            with patch("src.scrapers.browser.asyncio.to_thread", new_callable=lambda: _sync_to_thread):
+            with patch("src.scrapers.browser.asyncio.to_thread", new=_fake_to_thread):
                 s = SeleniumBrowserSession()
                 s._driver = mock_driver
                 html = await s.content()
@@ -412,14 +412,12 @@ class TestSeleniumStubMocked:
 
     @pytest.mark.asyncio
     async def test_query_text(self, mock_driver, mock_selenium_module):
-        from selenium.webdriver.common.by import By
-
         el = MagicMock()
         el.text = "  Found It  "
         mock_driver.find_element = MagicMock(return_value=el)
 
         with patch.dict("sys.modules", mock_selenium_module):
-            with patch("src.scrapers.browser.asyncio.to_thread", new_callable=lambda: _sync_to_thread):
+            with patch("src.scrapers.browser.asyncio.to_thread", new=_fake_to_thread):
                 s = SeleniumBrowserSession()
                 s._driver = mock_driver
                 assert await s.query_text("h1") == "Found It"
@@ -433,17 +431,13 @@ class TestSeleniumStubMocked:
         mock_driver.find_elements = MagicMock(return_value=[el1, el2])
 
         with patch.dict("sys.modules", mock_selenium_module):
-            with patch("src.scrapers.browser.asyncio.to_thread", new_callable=lambda: _sync_to_thread):
+            with patch("src.scrapers.browser.asyncio.to_thread", new=_fake_to_thread):
                 s = SeleniumBrowserSession()
                 s._driver = mock_driver
                 result = await s.query_all_attrs("img", "src")
                 assert result == ["/img1.png", "/img2.png"]
 
 
-def _sync_to_thread():
+async def _fake_to_thread(fn, *args):
     """Replace ``asyncio.to_thread`` with direct sync execution for testing."""
-
-    async def _fake_to_thread(fn, *args):
-        return fn(*args)
-
-    return _fake_to_thread
+    return fn(*args)

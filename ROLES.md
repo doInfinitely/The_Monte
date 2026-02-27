@@ -41,7 +41,7 @@
 ---
 
 ## Role 04 — EBAY SOLD COMPS SCRAPER
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/scrapers/ebay.py`, `src/scrapers/fixtures/ebay_*`, `tests/test_scraper_ebay.py`  
 **Deliverables:**
 - sold comps search for a query
@@ -51,21 +51,21 @@
 ---
 
 ## Role 05 — MERCARI SOLD COMPS SCRAPER
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/scrapers/mercari.py`, fixtures `mercari_*`, `tests/test_scraper_mercari.py`  
 **Deliverables:** same as Role 04
 
 ---
 
 ## Role 06 — POSHMARK SOLD COMPS SCRAPER
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/scrapers/poshmark.py`, fixtures `poshmark_*`, `tests/test_scraper_poshmark.py`  
 **Deliverables:** same as Role 04
 
 ---
 
 ## Role 07 — MULTI-SOURCE SCRAPER AGGREGATOR (or MCTS if repurposed)
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/scrapers/aggregator.py`, `src/scrapers/base.py`, `tests/test_scraper_aggregator.py`  
 **Deliverables:**
 - fanout to ebay/mercari/poshmark
@@ -119,7 +119,7 @@
 ---
 
 ## Role 14 — FAST ID + QUERY BUILDER (FAST PATH)
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/pipeline/fast_id.py`, `src/pipeline/query_builder.py`, `tests/test_fast_id.py`  
 **Deliverables:** top 1–3 ID candidates quickly + query builder + caching hooks
 
@@ -133,14 +133,14 @@
 ---
 
 ## Role 16 — ETSY LISTING GENERATOR
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/pipeline/listing.py`, `tests/test_listing.py`  
 **Deliverables:** paste-ready JSON meeting Etsy constraints via fixer
 
 ---
 
 ## Role 17 — ORCHESTRATOR + SSE STREAMING API
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/pipeline/orchestrator.py`, `src/pipeline/stream.py`, `src/api/app.py`, `tests/test_orchestrator.py`  
 **Deliverables:**
 - stage runner with budgets
@@ -151,7 +151,7 @@
 ---
 
 ## Role 18 — METRICS + BASELINE + REPORT (and MCTS if not repurposed)
-**Status:** OPEN  
+**Status:** TAKEN by Claude Agent
 **Owns files:** `src/metrics/*`, `scripts/baseline_10.py`, `scripts/report.py`, `tests/test_report.py`  
 **Deliverables:**
 - JSONL logs per run

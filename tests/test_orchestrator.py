@@ -11,17 +11,18 @@ from src.pipeline.stream import StreamEmitter
 
 # -- helpers -------------------------------------------------------------------
 
-def _mock_comps(source: str, n: int = 3) -> list[CompsRecord]:
-    """Build mock CompsRecords for testing."""
+def _mock_comps(n: int = 9) -> list[CompsRecord]:
+    """Build mock CompsRecords for testing (mix of sources)."""
+    sources = ["ebay", "mercari", "poshmark"]
     now = datetime.now(timezone.utc).isoformat()
     return [
         CompsRecord(
-            source=source,
-            listing_id=f"{source}-{i}",
-            url=f"https://{source}.com/item/{i}",
+            source=sources[i % 3],
+            listing_id=f"{sources[i % 3]}-{i}",
+            url=f"https://{sources[i % 3]}.com/item/{i}",
             status="sold",
             scraped_at=now,
-            title=f"Test item {i} from {source}",
+            title=f"Test item {i}",
             total_price=50.0 + i * 10,
             total_price_usd=50.0 + i * 10,
             item_price=50.0 + i * 10,
@@ -44,18 +45,12 @@ def _patch_browser():
     ), mock_session
 
 
-def _patch_scrapers(ebay_comps=None, mercari_comps=None, poshmark_comps=None):
-    """Patch all 3 scrapers to return mock comps."""
-    return (
-        patch("src.pipeline.orchestrator.ebay.search_sold",
-              new_callable=AsyncMock,
-              return_value=ebay_comps or _mock_comps("ebay")),
-        patch("src.pipeline.orchestrator.mercari.search_sold",
-              new_callable=AsyncMock,
-              return_value=mercari_comps or _mock_comps("mercari")),
-        patch("src.pipeline.orchestrator.poshmark.search_sold",
-              new_callable=AsyncMock,
-              return_value=poshmark_comps or _mock_comps("poshmark")),
+def _patch_aggregator(comps=None):
+    """Patch aggregate_comps to return mock comps."""
+    return patch(
+        "src.pipeline.orchestrator.aggregate_comps",
+        new_callable=AsyncMock,
+        return_value=comps if comps is not None else _mock_comps(),
     )
 
 
@@ -63,16 +58,16 @@ def _patch_scrapers(ebay_comps=None, mercari_comps=None, poshmark_comps=None):
 
 @pytest.mark.asyncio
 async def test_run_flow_completes(tmp_path):
-    """run_flow completes e2e with mock browser and scrapers."""
+    """run_flow completes e2e with mock browser and aggregator."""
     img = tmp_path / "test.jpg"
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers()
+    agg_patch = _patch_aggregator()
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow
         rr = await run_flow(str(img), cache=cache_mock)
 
@@ -84,16 +79,16 @@ async def test_run_flow_completes(tmp_path):
 
 @pytest.mark.asyncio
 async def test_run_flow_with_prompt_completes(tmp_path):
-    """run_flow_with_prompt completes e2e with mock browser and scrapers."""
+    """run_flow_with_prompt completes e2e with mock browser and aggregator."""
     img = tmp_path / "test.jpg"
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers()
+    agg_patch = _patch_aggregator()
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow_with_prompt
         rr = await run_flow_with_prompt(str(img), "Generate a listing", cache=cache_mock)
 
@@ -104,30 +99,23 @@ async def test_run_flow_with_prompt_completes(tmp_path):
 # -- cache wiring --------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_cache_passed_to_scrapers(tmp_path):
-    """Cache instance is passed through to all 3 scrapers."""
+async def test_cache_passed_to_aggregator(tmp_path):
+    """Cache instance is passed through to aggregate_comps."""
     img = tmp_path / "test.jpg"
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_mock = AsyncMock(return_value=[])
-    mercari_mock = AsyncMock(return_value=[])
-    poshmark_mock = AsyncMock(return_value=[])
+    agg_mock = AsyncMock(return_value=[])
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
 
-    with browser_patch, \
-         patch("src.pipeline.orchestrator.ebay.search_sold", ebay_mock), \
-         patch("src.pipeline.orchestrator.mercari.search_sold", mercari_mock), \
-         patch("src.pipeline.orchestrator.poshmark.search_sold", poshmark_mock):
+    with browser_patch, patch("src.pipeline.orchestrator.aggregate_comps", agg_mock):
         from src.pipeline.orchestrator import run_flow
         await run_flow(str(img), cache=cache_mock)
 
-    # Verify cache was passed to each scraper
-    for mock in [ebay_mock, mercari_mock, poshmark_mock]:
-        assert mock.call_count == 1
-        _, kwargs = mock.call_args
-        assert kwargs.get("cache") is cache_mock or mock.call_args[0][2] is cache_mock
+    assert agg_mock.call_count == 1
+    _, kwargs = agg_mock.call_args
+    assert kwargs.get("cache") is cache_mock
 
 
 @pytest.mark.asyncio
@@ -137,14 +125,14 @@ async def test_cache_stats_populated(tmp_path):
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers()
+    agg_patch = _patch_aggregator()
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {
         "hits": {"q2comps": 2},
         "misses": {"q2comps": 1},
     }
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow
         rr = await run_flow(str(img), cache=cache_mock)
 
@@ -161,12 +149,12 @@ async def test_emitter_receives_events(tmp_path):
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers()
+    agg_patch = _patch_aggregator()
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
     emitter = StreamEmitter()
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow
         rr = await run_flow(str(img), emitter=emitter, cache=cache_mock)
 
@@ -186,11 +174,11 @@ async def test_emitter_none_is_fine(tmp_path):
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers()
+    agg_patch = _patch_aggregator()
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow
         rr = await run_flow(str(img), cache=cache_mock)
 
@@ -206,15 +194,14 @@ async def test_json_valid_set_by_validation(tmp_path):
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers()
+    agg_patch = _patch_aggregator()
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow
         rr = await run_flow(str(img), cache=cache_mock)
 
-    # Rule-based listing goes through fix_etsy_listing, so should be valid
     assert rr.json_valid is True
     assert rr.listing is not None
     assert len(rr.listing.tags) == 13
@@ -276,17 +263,13 @@ async def test_sold_comps_counted(tmp_path):
     img.write_bytes(b"\xff\xd8fake")
 
     browser_patch, _ = _patch_browser()
-    ebay_p, mercari_p, poshmark_p = _patch_scrapers(
-        ebay_comps=_mock_comps("ebay", 5),
-        mercari_comps=_mock_comps("mercari", 3),
-        poshmark_comps=_mock_comps("poshmark", 2),
-    )
+    agg_patch = _patch_aggregator(comps=_mock_comps(10))
     cache_mock = MagicMock()
     cache_mock.stats.snapshot.return_value = {"hits": {}, "misses": {}}
 
-    with browser_patch, ebay_p, mercari_p, poshmark_p:
+    with browser_patch, agg_patch:
         from src.pipeline.orchestrator import run_flow
         rr = await run_flow(str(img), cache=cache_mock)
 
-    assert rr.sold_comps_found == 10  # 5 + 3 + 2
+    assert rr.sold_comps_found == 10
     assert rr.sold_comps_kept <= rr.sold_comps_found
