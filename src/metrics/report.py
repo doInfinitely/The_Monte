@@ -17,7 +17,11 @@ def p95(xs: List[float]) -> Optional[float]:
 
 
 def _metrics_from_dict(d: Dict[str, Any]) -> RunMetrics:
-    """Convert a raw JSONL dict (e.g. from scripts/baseline) into RunMetrics."""
+    """Convert a raw JSONL dict (e.g. from scripts/baseline) into RunMetrics.
+
+    Supports both nested format (timings.id_ms, cost.estimated_usd) and
+    flat format (id_ms, estimated_usd) as produced by extract_metrics().
+    """
     timings = d.get("timings", {})
     cost = d.get("cost", {})
     pricing = d.get("pricing", {}) or {}
@@ -25,21 +29,21 @@ def _metrics_from_dict(d: Dict[str, Any]) -> RunMetrics:
     return RunMetrics(
         run_id=d.get("run_id", ""),
         completed_e2e=bool(d.get("completed_e2e", False)),
-        id_ms=timings.get("id_ms", 0),
-        price_ms=timings.get("price_ms", 0),
-        listing_ms=timings.get("listing_ms", 0),
-        total_ms=timings.get("total_ms", 0),
-        estimated_usd=cost.get("estimated_usd", 0.0),
-        tokens_in=cost.get("tokens_in", 0),
-        tokens_out=cost.get("tokens_out", 0),
-        tool_calls=cost.get("tool_calls", 0),
+        id_ms=d.get("id_ms", timings.get("id_ms", 0)),
+        price_ms=d.get("price_ms", timings.get("price_ms", 0)),
+        listing_ms=d.get("listing_ms", timings.get("listing_ms", 0)),
+        total_ms=d.get("total_ms", timings.get("total_ms", 0)),
+        estimated_usd=d.get("estimated_usd", cost.get("estimated_usd", 0.0)),
+        tokens_in=d.get("tokens_in", cost.get("tokens_in", 0)),
+        tokens_out=d.get("tokens_out", cost.get("tokens_out", 0)),
+        tool_calls=d.get("tool_calls", cost.get("tool_calls", 0)),
         sold_comps_found=d.get("sold_comps_found", 0),
         sold_comps_kept=d.get("sold_comps_kept", 0),
         image_compares=d.get("image_compares", 0),
-        median_price=pricing.get("median"),
-        recommended_price=pricing.get("recommended"),
-        pricing_confidence=pricing.get("confidence", 0.0),
-        pricing_confidence_label=pricing.get("confidence_label", "low"),
+        median_price=d.get("median_price", pricing.get("median")),
+        recommended_price=d.get("recommended_price", pricing.get("recommended")),
+        pricing_confidence=d.get("pricing_confidence", pricing.get("confidence", 0.0)),
+        pricing_confidence_label=d.get("pricing_confidence_label", pricing.get("confidence_label", "low")),
         json_valid=bool(d.get("json_valid", False)),
         error_stage=d.get("error_stage"),
         error_code=d.get("error_code"),
