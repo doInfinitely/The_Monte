@@ -1,0 +1,782 @@
+2026-02-28 00:01:43,616 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:01:44,232 ERROR src.scrapers.ebay: eBay search_sold failed for query: Vans Old Skool Vans Old Skool
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Vans+Old+Skool+Vans+Old+Skool&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Vans+Old+Skool+Vans+Old+Skool&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:02:23,422 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:02:26,729 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:02:27,305 ERROR src.scrapers.ebay: eBay search_sold failed for query: Birkenstock Arizona Birkenstock Arizona Sandals
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Birkenstock+Arizona+Birkenstock+Arizona+Sandals&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Birkenstock+Arizona+Birkenstock+Arizona+Sandals&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:02:48,535 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:02:50,534 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:02:51,095 ERROR src.scrapers.ebay: eBay search_sold failed for query: Glasses
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Glasses&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Glasses&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:03:27,733 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:03:29,259 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:03:29,851 ERROR src.scrapers.ebay: eBay search_sold failed for query: Blue Denim Jeans
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Blue+Denim+Jeans&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Blue+Denim+Jeans&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:03:29,853 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Blue Denim Jeans
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Blue+Denim+Jeans&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Blue+Denim+Jeans&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:03:45,500 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:03:46,827 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:03:47,420 ERROR src.scrapers.ebay: eBay search_sold failed for query: Coconut with Straw
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Coconut+with+Straw&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Coconut+with+Straw&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:03:47,422 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Coconut with Straw
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Coconut+with+Straw&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Coconut+with+Straw&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:04:03,835 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:04:05,221 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:04:05,797 ERROR src.scrapers.ebay: eBay search_sold failed for query: Chibi Character Illustration
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Chibi+Character+Illustration&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Chibi+Character+Illustration&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:04:05,799 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Chibi Character Illustration
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Chibi+Character+Illustration&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Chibi+Character+Illustration&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:04:25,578 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:04:28,141 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:04:28,718 ERROR src.scrapers.ebay: eBay search_sold failed for query: Vans Old Skool Vans Old Skool Checkerboard
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Vans+Old+Skool+Vans+Old+Skool+Checkerboard&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Vans+Old+Skool+Vans+Old+Skool+Checkerboard&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:04:28,720 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Vans Old Skool Vans Old Skool Checkerboard
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Vans+Old+Skool+Vans+Old+Skool+Checkerboard&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Vans+Old+Skool+Vans+Old+Skool+Checkerboard&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:04:53,864 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:04:56,667 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:04:57,246 ERROR src.scrapers.ebay: eBay search_sold failed for query: Vans Old Skool Vans Old Skool 'A Tribe Called Quest'
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Vans+Old+Skool+Vans+Old+Skool+%27A+Tribe+Called+Quest%27&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Vans+Old+Skool+Vans+Old+Skool+%27A+Tribe+Called+Quest%27&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:04:57,248 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Vans Old Skool Vans Old Skool 'A Tribe Called Quest'
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Vans+Old+Skool+Vans+Old+Skool+%27A+Tribe+Called+Quest%27&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Vans+Old+Skool+Vans+Old+Skool+%27A+Tribe+Called+Quest%27&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:05:16,313 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:05:18,101 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:05:18,682 ERROR src.scrapers.ebay: eBay search_sold failed for query: Aviator Sunglasses
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Aviator+Sunglasses&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Aviator+Sunglasses&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:05:18,684 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Aviator Sunglasses
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Aviator+Sunglasses&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Aviator+Sunglasses&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:05:38,680 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:05:41,682 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:05:42,269 ERROR src.scrapers.ebay: eBay search_sold failed for query: New Balance 990v5 New Balance 990v5
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=New+Balance+990v5+New+Balance+990v5&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=New+Balance+990v5+New+Balance+990v5&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:05:42,271 ERROR src.scrapers.mercari: Mercari search_sold failed for query: New Balance 990v5 New Balance 990v5
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=New+Balance+990v5+New+Balance+990v5&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=New+Balance+990v5+New+Balance+990v5&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:06:02,848 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:06:05,099 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:06:06,574 ERROR src.scrapers.ebay: eBay search_sold failed for query: Adidas Ultraboost Adidas Ultraboost
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 147, in search_sold
+    await browser.scroll_to_bottom()
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 153, in scroll_to_bottom
+    curr = await self.page.evaluate("document.body.scrollHeight")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 8567, in evaluate
+    await self._impl_obj.evaluate(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 464, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 320, in evaluate
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: Target crashed 
+2026-02-28 00:06:16,816 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:06:18,806 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:06:19,387 ERROR src.scrapers.ebay: eBay search_sold failed for query: The North Face Cropped Puffer Jacket The North Face
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=The+North+Face+Cropped+Puffer+Jacket+The+North+Face&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=The+North+Face+Cropped+Puffer+Jacket+The+North+Face&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:06:19,388 ERROR src.scrapers.mercari: Mercari search_sold failed for query: The North Face Cropped Puffer Jacket The North Face
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=The+North+Face+Cropped+Puffer+Jacket+The+North+Face&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=The+North+Face+Cropped+Puffer+Jacket+The+North+Face&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:06:39,538 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:06:40,829 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:06:41,448 ERROR src.scrapers.ebay: eBay search_sold failed for query: West Ham United Football Club Jersey
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=West+Ham+United+Football+Club+Jersey&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=West+Ham+United+Football+Club+Jersey&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:06:41,451 ERROR src.scrapers.mercari: Mercari search_sold failed for query: West Ham United Football Club Jersey
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=West+Ham+United+Football+Club+Jersey&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=West+Ham+United+Football+Club+Jersey&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:06:58,971 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:01,790 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:02,344 ERROR src.scrapers.ebay: eBay search_sold failed for query: Converse Chuck Taylor All Star Converse Chuck Taylor All Star High Top
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Converse+Chuck+Taylor+All+Star+Converse+Chuck+Taylor+All+Star+High+Top&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Converse+Chuck+Taylor+All+Star+Converse+Chuck+Taylor+All+Star+High+Top&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:07:02,346 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Converse Chuck Taylor All Star Converse Chuck Taylor All Star High Top
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Converse+Chuck+Taylor+All+Star+Converse+Chuck+Taylor+All+Star+High+Top&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Converse+Chuck+Taylor+All+Star+Converse+Chuck+Taylor+All+Star+High+Top&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:07:19,782 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:22,283 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:22,878 ERROR src.scrapers.ebay: eBay search_sold failed for query: Birkenstock Arizona EVA Birkenstock Arizona EVA Sandals
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Birkenstock+Arizona+EVA+Birkenstock+Arizona+EVA+Sandals&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Birkenstock+Arizona+EVA+Birkenstock+Arizona+EVA+Sandals&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:07:22,880 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Birkenstock Arizona EVA Birkenstock Arizona EVA Sandals
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Birkenstock+Arizona+EVA+Birkenstock+Arizona+EVA+Sandals&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Birkenstock+Arizona+EVA+Birkenstock+Arizona+EVA+Sandals&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:07:42,533 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:44,953 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:46,439 ERROR src.scrapers.ebay: eBay search_sold failed for query: Adidas Ultraboost Adidas Ultraboost
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 147, in search_sold
+    await browser.scroll_to_bottom()
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 153, in scroll_to_bottom
+    curr = await self.page.evaluate("document.body.scrollHeight")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 8567, in evaluate
+    await self._impl_obj.evaluate(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 464, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 320, in evaluate
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: Target crashed 
+2026-02-28 00:07:56,392 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:57,809 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:07:58,373 ERROR src.scrapers.ebay: eBay search_sold failed for query: Person
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Person&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Person&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:07:58,374 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Person
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Person&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Person&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:08:16,911 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:08:18,086 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:08:19,451 ERROR src.scrapers.ebay: eBay search_sold failed for query: Glasses
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 147, in search_sold
+    await browser.scroll_to_bottom()
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 153, in scroll_to_bottom
+    curr = await self.page.evaluate("document.body.scrollHeight")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 8567, in evaluate
+    await self._impl_obj.evaluate(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 464, in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 320, in evaluate
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.evaluate: Target crashed 
+2026-02-28 00:08:26,129 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:08:28,226 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:08:28,821 ERROR src.scrapers.ebay: eBay search_sold failed for query: Carhartt Rain Defender Paxton Heavyweight Hooded Sweatshirt Carhartt
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Carhartt+Rain+Defender+Paxton+Heavyweight+Hooded+Sweatshirt+Carhartt&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Carhartt+Rain+Defender+Paxton+Heavyweight+Hooded+Sweatshirt+Carhartt&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:08:28,822 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Carhartt Rain Defender Paxton Heavyweight Hooded Sweatshirt Carhartt
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Carhartt+Rain+Defender+Paxton+Heavyweight+Hooded+Sweatshirt+Carhartt&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Carhartt+Rain+Defender+Paxton+Heavyweight+Hooded+Sweatshirt+Carhartt&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:08:49,670 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:08:50,980 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-02-28 00:08:51,622 ERROR src.scrapers.ebay: eBay search_sold failed for query: Plaid Jacket Carhartt
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/ebay.py", line 146, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.ebay.com/sch/i.html?_nkw=Plaid+Jacket+Carhartt&LH_Sold=1&LH_Complete=1&_sop=13
+Call log:
+  - navigating to "https://www.ebay.com/sch/i.html?_nkw=Plaid+Jacket+Carhartt&LH_Sold=1&LH_Complete=1&_sop=13", waiting until "domcontentloaded"
+
+2026-02-28 00:08:51,624 ERROR src.scrapers.mercari: Mercari search_sold failed for query: Plaid Jacket Carhartt
+Traceback (most recent call last):
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/mercari.py", line 156, in search_sold
+    await browser.get(url)
+  File "/home/ubuntu/Code/The_Monte/src/scrapers/browser.py", line 98, in get
+    await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 9045, in goto
+    await self._impl_obj.goto(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/.local/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_ABORTED at https://www.mercari.com/search/?keyword=Plaid+Jacket+Carhartt&status=sold_out&sortBy=SORT_BY_CREATED_TIME
+Call log:
+  - navigating to "https://www.mercari.com/search/?keyword=Plaid+Jacket+Carhartt&status=sold_out&sortBy=SORT_BY_CREATED_TIME", waiting until "domcontentloaded"
+
+2026-02-28 00:09:10,292 INFO httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"

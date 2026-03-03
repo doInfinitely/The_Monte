@@ -1,0 +1,118 @@
+{
+  "status": "completed",
+  "best_node_id": "9c23f61d-b253-4181-aa61-1adc0358f2ab",
+  "best_reward": 0.8979594444444443,
+  "total_evals": 14,
+  "total_cost_usd": 0.27999999999999997,
+  "variant_stats": [
+    {
+      "node_id": "root",
+      "operator": "root",
+      "N": 14,
+      "Q": 0.7998088888888887,
+      "depth": 0
+    },
+    {
+      "node_id": "2f0fd995-5df1-4705-8421-4cb08e8813b8",
+      "operator": "tight_json",
+      "N": 8,
+      "Q": 0.8295585416666666,
+      "depth": 1
+    },
+    {
+      "node_id": "b26f5bb7-1099-4c9c-b7f0-d7e2658a9b2a",
+      "operator": "evidence_first",
+      "N": 6,
+      "Q": 0.7601426851851851,
+      "depth": 1
+    },
+    {
+      "node_id": "9d21487c-2c0b-466a-b5eb-e64058c20502",
+      "operator": "tight_json",
+      "N": 3,
+      "Q": 0.8302737037037037,
+      "depth": 2
+    },
+    {
+      "node_id": "ff27e4c1-90b5-4b2e-bb17-ca7e472317f7",
+      "operator": "evidence_first",
+      "N": 4,
+      "Q": 0.845306875,
+      "depth": 2
+    },
+    {
+      "node_id": "0d0717ac-ba5d-4b01-84ce-3fde7b962e98",
+      "operator": "tight_json",
+      "N": 3,
+      "Q": 0.8295337962962964,
+      "depth": 2
+    },
+    {
+      "node_id": "5e18713d-1230-47c8-8dbe-7430458f52aa",
+      "operator": "evidence_first",
+      "N": 2,
+      "Q": 0.7787408333333334,
+      "depth": 2
+    },
+    {
+      "node_id": "53947cb6-00df-4b01-b1ab-a9378d032a45",
+      "operator": "tight_json",
+      "N": 1,
+      "Q": 0.8310344444444444,
+      "depth": 3
+    },
+    {
+      "node_id": "067192fb-0286-4cce-b65c-e8e8a6969bc1",
+      "operator": "evidence_first",
+      "N": 1,
+      "Q": 0.8193394444444446,
+      "depth": 3
+    },
+    {
+      "node_id": "bcbb9d18-0cd6-45e6-a383-f1aa5984a358",
+      "operator": "tight_json",
+      "N": 2,
+      "Q": 0.8176666666666667,
+      "depth": 3
+    },
+    {
+      "node_id": "9f75d84b-a05a-4f86-a08c-5138ee194987",
+      "operator": "evidence_first",
+      "N": 1,
+      "Q": 0.8688986111111111,
+      "depth": 3
+    },
+    {
+      "node_id": "7b1eb306-2c04-40f9-ab4b-6592091b4a8d",
+      "operator": "tight_json",
+      "N": 1,
+      "Q": 0.8641108333333334,
+      "depth": 3
+    },
+    {
+      "node_id": "9c23f61d-b253-4181-aa61-1adc0358f2ab",
+      "operator": "evidence_first",
+      "N": 1,
+      "Q": 0.8979594444444443,
+      "depth": 3
+    },
+    {
+      "node_id": "9987fdf2-625f-44b4-81c0-b9ed03c0298f",
+      "operator": "tight_json",
+      "N": 1,
+      "Q": 0.8097397222222223,
+      "depth": 3
+    },
+    {
+      "node_id": "628af2e7-5565-42bf-8372-ea4556bd431d",
+      "operator": "evidence_first",
+      "N": 1,
+      "Q": 0.7598786111111111,
+      "depth": 4
+    }
+  ],
+  "ref_dir": "samples/ref_1000/",
+  "ref_images": 1024,
+  "budget_usd": 100.0,
+  "max_variants": 15
+}

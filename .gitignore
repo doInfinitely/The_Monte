@@ -3,7 +3,6 @@ __pycache__/
 *.pyo
 *.db
 .env
-results/
 logs/
 *.egg-info/
 .eggs/
