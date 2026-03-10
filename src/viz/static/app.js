@@ -17,9 +17,12 @@
 
   const treeSvg = d3.select("#tree-svg");
   const treeG = treeSvg.append("g");
-  const zoom = d3.zoom().scaleExtent([0.1, 5]).on("zoom", (e) => {
-    treeG.attr("transform", e.transform);
-  });
+  const zoom = d3.zoom()
+    .scaleExtent([0.1, 5])
+    .filter((event) => event.target.tagName !== "circle")
+    .on("zoom", (e) => {
+      treeG.attr("transform", e.transform);
+    });
   treeSvg.call(zoom);
 
   const tooltip = document.getElementById("tooltip");
@@ -119,7 +122,8 @@
         tooltip.style.display = "none";
       })
       .on("click", (event, d) => {
-        fetchUCBProbe(d.data.data.id);
+        event.stopPropagation();
+        showPromptPanel(d.data.data);
       });
 
     merged
@@ -257,6 +261,21 @@
     });
   }
 
+  // -- Prompt Panel --------------------------------------------------------
+
+  function showPromptPanel(nodeData) {
+    const panel = document.getElementById("prompt-panel");
+    const title = document.getElementById("prompt-panel-title");
+    const body = document.getElementById("prompt-panel-body");
+    title.textContent =
+      nodeData.id.slice(0, 8) +
+      " | N=" + nodeData.N +
+      " Q=" + nodeData.Q.toFixed(3) +
+      " | " + (nodeData.operator || "root");
+    body.textContent = nodeData.prompt_text || "(no prompt text in snapshot)";
+    panel.style.display = "flex";
+  }
+
   // -- Data Fetching -------------------------------------------------------
 
   async function fetchSnapshot() {
@@ -384,17 +403,52 @@
       .getElementById("btn-agent")
       .addEventListener("click", async () => {
         const out = document.getElementById("agent-output");
+        const btnAccept = document.getElementById("btn-accept");
+        const btnOverride = document.getElementById("btn-override");
         out.textContent = "Asking tuning agent...";
+        btnAccept.style.display = "none";
+        btnOverride.style.display = "none";
         try {
-          const res = await fetch(API + "/viz/metrics?window=120");
-          const metrics = await res.json();
+          const res = await fetch(API + "/viz/agent/run", { method: "POST" });
+          const data = await res.json();
+          if (data.error) {
+            out.textContent = "Error: " + data.error;
+            return;
+          }
           out.textContent =
-            "Metrics:\n" + JSON.stringify(metrics, null, 2) +
-            "\n\n(Full agent integration requires Claude API key)";
+            (data.diagnosis || "") +
+            (data.reasoning ? "\n\n" + data.reasoning : "") +
+            (data.recommendation && Object.keys(data.recommendation).length
+              ? "\n\nRecommendation: " + JSON.stringify(data.recommendation)
+              : "");
+          if (data.recommendation && Object.keys(data.recommendation).length) {
+            btnAccept.style.display = "inline-block";
+            btnOverride.style.display = "inline-block";
+          }
         } catch (e) {
           out.textContent = "Error: " + e.message;
         }
       });
+
+    document.getElementById("btn-accept").addEventListener("click", async () => {
+      const out = document.getElementById("agent-output");
+      try {
+        const res = await fetch(API + "/viz/agent/approve", { method: "POST" });
+        const data = await res.json();
+        out.textContent = data.error || "Applied: " + JSON.stringify(data);
+      } catch (e) {
+        out.textContent = "Error: " + e.message;
+      }
+      document.getElementById("btn-accept").style.display = "none";
+      document.getElementById("btn-override").style.display = "none";
+    });
+
+    document.getElementById("btn-override").addEventListener("click", () => {
+      fetch(API + "/viz/agent/reject", { method: "POST" });
+      document.getElementById("btn-accept").style.display = "none";
+      document.getElementById("btn-override").style.display = "none";
+      document.getElementById("agent-output").textContent = "Recommendation rejected.";
+    });
 
     // load current params
     fetch(API + "/viz/params")
@@ -415,6 +469,9 @@
   // -- Init ----------------------------------------------------------------
 
   function init() {
+    document.getElementById("prompt-close").addEventListener("click", () => {
+      document.getElementById("prompt-panel").style.display = "none";
+    });
     setupControls();
     fetchSnapshot();
     connectWS();

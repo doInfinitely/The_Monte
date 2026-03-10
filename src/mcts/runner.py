@@ -135,6 +135,8 @@ class MCTSRunner:
     async def run(self, root_prompt: str) -> MCTSResult:
         """Execute the MCTS loop until budget or variant cap is reached."""
         self.tree.add_node(root_prompt, operator="root", node_id="root")
+        self._log_event("system", "EXPAND", "root",
+                        meta={"prompt_text": root_prompt})
         # initial expansion from root
         await self._expand_node("root")
 
@@ -150,6 +152,10 @@ class MCTSRunner:
 
     def stop(self) -> None:
         self._stop = True
+
+    def collect_result(self) -> MCTSResult:
+        """Build result from current tree state (works after interruption)."""
+        return self._build_result()
 
     # -- single worker iteration -------------------------------------------
 
@@ -277,7 +283,8 @@ class MCTSRunner:
         else:
             prompt = result
         child = self.tree.add_node(prompt, parent_id=node_id, operator="rewrite")
-        self._log_event("system", "EXPAND", child.node_id)
+        self._log_event("system", "EXPAND", child.node_id,
+                        meta={"prompt_text": prompt})
 
     # -- budget / stop condition -------------------------------------------
 

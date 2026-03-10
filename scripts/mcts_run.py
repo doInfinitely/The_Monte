@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import random
+import signal
 import threading
 from pathlib import Path
 
@@ -115,15 +116,7 @@ async def _main(args: argparse.Namespace) -> None:
         tuning_params=params,
     )
 
-    # 6. Wire up visualization dashboard
-    viz_configure(runner.tree, runner.pool, event_store, params)
-
-    # 7. Start FastAPI server in background thread
-    app = FastAPI(title="MCTS Prompt Optimizer")
-    app.include_router(viz_router)
-    _start_server(app, args.port)
-
-    # 8. Start tuning agent in background
+    # 6. Create tuning agent
     tuning_agent = TuningAgent(
         tree=runner.tree,
         pool=runner.pool,
@@ -132,15 +125,40 @@ async def _main(args: argparse.Namespace) -> None:
         auto_apply=args.auto_tune,
         interval_seconds=args.tune_interval,
     )
+
+    # 7. Wire up visualization dashboard
+    viz_configure(runner.tree, runner.pool, event_store, params, tuning_agent)
+
+    # 8. Start FastAPI server in background thread
+    app = FastAPI(title="MCTS Prompt Optimizer")
+    app.include_router(viz_router)
+    _start_server(app, args.port)
+
+    # 9. Start tuning agent in background
     tuning_task = asyncio.create_task(tuning_agent.run_loop())
     print(f"Tuning agent: interval={args.tune_interval}s, auto_apply={args.auto_tune}")
 
-    # 9. Run MCTS
+    # 9. Run MCTS — Ctrl+C triggers graceful stop via signal handler
     print(f"Starting MCTS: budget=${cfg.budget_usd}, max_variants={cfg.max_variants}, workers={cfg.num_workers}")
     print(f"Dashboard: http://127.0.0.1:{args.port}/viz/")
-    result = await runner.run(root_prompt)
+    print("Press Ctrl+C to stop early (report will still be written).")
 
-    # Stop tuning agent after MCTS completes
+    loop = asyncio.get_running_loop()
+    interrupted = False
+
+    def _on_sigint():
+        nonlocal interrupted
+        if not interrupted:
+            interrupted = True
+            print("\nCtrl+C received — stopping MCTS gracefully...")
+            runner.stop()
+
+    loop.add_signal_handler(signal.SIGINT, _on_sigint)
+    loop.add_signal_handler(signal.SIGTERM, _on_sigint)
+
+    await runner.run(root_prompt)
+
+    # Stop tuning agent
     tuning_agent.stop()
     tuning_task.cancel()
     try:
@@ -148,9 +166,11 @@ async def _main(args: argparse.Namespace) -> None:
     except asyncio.CancelledError:
         pass
 
-    # 10. Write results
+    # 10. Write results (works whether run completed or was interrupted)
+    result = runner.collect_result()
+    status = "interrupted" if interrupted else "completed"
     report = {
-        "status": "completed",
+        "status": status,
         "best_node_id": result.best_node_id,
         "best_reward": result.best_reward,
         "total_evals": result.total_evals,
@@ -165,27 +185,28 @@ async def _main(args: argparse.Namespace) -> None:
     with open("results/mcts/report.json", "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
 
-    with open("results/mcts/best_prompt.txt", "w", encoding="utf-8") as f:
-        f.write(result.best_prompt)
+    if result.best_prompt:
+        with open("results/mcts/best_prompt.txt", "w", encoding="utf-8") as f:
+            f.write(result.best_prompt)
 
-    print("\n=== MCTS Complete ===")
+    print(f"\n=== MCTS {'Interrupted' if interrupted else 'Complete'} ===")
     print(f"Best reward:  {result.best_reward:.4f}")
     print(f"Best node:    {result.best_node_id}")
     print(f"Total evals:  {result.total_evals}")
     print(f"Total cost:   ${result.total_cost_usd:.2f}")
     print(f"Report:       results/mcts/report.json")
     print(f"Best prompt:  results/mcts/best_prompt.txt")
-    print(f"\nDashboard still live at http://127.0.0.1:{args.port}/viz/")
-    print("Press Ctrl+C to exit.")
 
-    # Keep process alive so the dashboard stays accessible
-    try:
-        while True:
-            await asyncio.sleep(1)
-    except (KeyboardInterrupt, asyncio.CancelledError):
-        pass
-    finally:
-        event_store.close()
+    if not interrupted:
+        print(f"\nDashboard still live at http://127.0.0.1:{args.port}/viz/")
+        print("Press Ctrl+C to exit.")
+        try:
+            while True:
+                await asyncio.sleep(1)
+        except (KeyboardInterrupt, asyncio.CancelledError):
+            pass
+
+    event_store.close()
 
 
 def main():

@@ -161,6 +161,29 @@ class EventStore:
             return None
         return json.loads(row["data"])
 
+    def get_prompt_text(self, node_id: str) -> Optional[str]:
+        """Retrieve prompt text for a node from its EXPAND event metadata."""
+        row = self._conn.execute(
+            "SELECT meta FROM events WHERE event_type='EXPAND' AND node_id=? LIMIT 1",
+            (node_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        meta = json.loads(row["meta"])
+        return meta.get("prompt_text")
+
+    def get_all_prompts(self) -> Dict[str, str]:
+        """Return {node_id: prompt_text} for all nodes with stored prompts."""
+        rows = self._conn.execute(
+            "SELECT node_id, meta FROM events WHERE event_type='EXPAND'",
+        ).fetchall()
+        result: Dict[str, str] = {}
+        for r in rows:
+            meta = json.loads(r["meta"])
+            if "prompt_text" in meta:
+                result[r["node_id"]] = meta["prompt_text"]
+        return result
+
     def event_count(self) -> int:
         row = self._conn.execute("SELECT COUNT(*) as cnt FROM events").fetchone()
         return row["cnt"]

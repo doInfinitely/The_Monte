@@ -39,6 +39,7 @@ def tree_snapshot(
             "depth": n.depth,
             "children": list(n.children),
             "prompt_hash": n.prompt_hash,
+            "prompt_text": n.prompt_text,
         })
 
     workers = worker_pool.snapshot() if worker_pool else []

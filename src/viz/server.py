@@ -27,6 +27,7 @@ _tree: Optional[MCTSTree] = None
 _pool: Optional[WorkerPool] = None
 _event_store: Optional[EventStore] = None
 _params: TuningParams = TuningParams()
+_tuning_agent = None  # Optional[TuningAgent] — set via configure()
 
 
 def configure(
@@ -34,14 +35,17 @@ def configure(
     pool: WorkerPool,
     event_store: EventStore,
     params: Optional[TuningParams] = None,
+    tuning_agent=None,
 ) -> None:
     """Wire up shared MCTS state for the viz endpoints."""
-    global _tree, _pool, _event_store, _params
+    global _tree, _pool, _event_store, _params, _tuning_agent
     _tree = tree
     _pool = pool
     _event_store = event_store
     if params is not None:
         _params = params
+    if tuning_agent is not None:
+        _tuning_agent = tuning_agent
 
 
 # -- static dashboard ------------------------------------------------------
@@ -144,6 +148,40 @@ async def compare(a: str = Query(...), b: str = Query(...)):
         except KeyError:
             result[label] = {"error": f"Node {nid} not found"}
     return result
+
+
+# -- tuning agent ----------------------------------------------------------
+
+@router.post("/agent/run")
+async def agent_run():
+    if _tuning_agent is None:
+        return {"error": "No tuning agent configured"}
+    try:
+        result = await _tuning_agent.run_once()
+        return result
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+@router.get("/agent/last")
+async def agent_last():
+    if _tuning_agent is None:
+        return {"error": "No tuning agent configured"}
+    return _tuning_agent.last_result or {"diagnosis": "No results yet"}
+
+
+@router.post("/agent/approve")
+async def agent_approve():
+    if _tuning_agent is None:
+        return {"error": "No tuning agent configured"}
+    return _tuning_agent.approve_pending()
+
+
+@router.post("/agent/reject")
+async def agent_reject():
+    if _tuning_agent is None:
+        return {"error": "No tuning agent configured"}
+    return _tuning_agent.reject_pending()
 
 
 # -- params ----------------------------------------------------------------
