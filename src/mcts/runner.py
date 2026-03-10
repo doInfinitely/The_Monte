@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import math
 import time
@@ -34,57 +35,140 @@ OPERATOR_FAMILIES = [
 ]
 
 
-_OPERATOR_REWRITES: Dict[str, str] = {
+# -- LLM-based rewrite operator ------------------------------------------
+
+_REWRITE_SYSTEM_PROMPT = """\
+You are a prompt engineer specializing in optimizing system prompts for \
+LLM-based Etsy listing generators.
+
+You will receive a current system prompt and an operator directive. Your job \
+is to rewrite the ENTIRE system prompt so that the operator's philosophy is \
+woven throughout — not just appended. The result must read as a single, \
+cohesive document.
+
+Rules:
+- Preserve the JSON output schema exactly (field names, constraints).
+- Do NOT add markdown fences, commentary, or explanation around your output.
+- Return ONLY the rewritten system prompt text."""
+
+_OPERATOR_DESCRIPTIONS: Dict[str, str] = {
     "tight_json": (
-        "\n\n## Operator: tight_json\n"
-        "Output ONLY the raw JSON object. No markdown fences, no commentary, "
-        "no explanations before or after. Every field must be present. "
-        "Keep prose values (title, description) concise and direct. "
-        "Minimize whitespace in output."
+        "Rewrite the prompt to emphasize minimal, strict JSON-only output. "
+        "No commentary, no markdown. Keep all prose values (title, description) "
+        "as concise and direct as possible. Minimize whitespace in output."
     ),
     "evidence_first": (
-        "\n\n## Operator: evidence_first\n"
-        "Before generating the listing, internally review the comparable sales data. "
-        "Cite specific comp prices and titles to justify your recommended price in the description. "
-        "In the description, reference at least 2 comparable sales with their sold prices. "
-        "Tags should match keywords found in top-performing comps."
+        "Rewrite the prompt to emphasize evidence-based reasoning. The listing "
+        "must cite specific comparable sales data and prices to justify the "
+        "recommended price. Tags should match keywords from top-performing comps."
     ),
     "speed_policy": (
-        "\n\n## Operator: speed_policy\n"
-        "Be maximally concise. Title: under 80 characters. Description: under 100 words. "
-        "Tags: single-word or two-word phrases only. Materials: list only what is clearly visible. "
-        "Flaws: one sentence max. Skip category_hints if uncertain. "
-        "Prioritize speed and brevity over completeness."
+        "Rewrite the prompt to maximize brevity and speed. Short titles (<80 chars), "
+        "minimal descriptions (<100 words), simple single/two-word tags, bare-minimum "
+        "materials. Prioritize speed over completeness."
     ),
     "detail_heavy": (
-        "\n\n## Operator: detail_heavy\n"
-        "Provide comprehensive detail. Description should be 300-500 words covering: "
-        "precise item identification, condition assessment (note every visible flaw, scratch, "
-        "patina, wear pattern), estimated dimensions, materials with specificity "
-        "(e.g., 'hand-thrown stoneware with ash glaze' not just 'ceramic'), "
-        "provenance or era if determinable, and styling suggestions for the buyer. "
-        "Use all 13 tags with highly specific long-tail phrases."
+        "Rewrite the prompt to maximize detail and comprehensiveness. Descriptions "
+        "should be 300-500 words covering precise identification, full condition "
+        "assessment, estimated dimensions, specific materials, provenance, and "
+        "styling suggestions. Use all 13 tags with long-tail phrases."
     ),
     "minimal": (
-        "\n\n## Operator: minimal\n"
-        "Bare minimum fields. Title: item name + one key attribute. "
-        "Description: 2-3 sentences only — what it is, condition, price justification. "
-        "Tags: use broad, high-volume search terms. "
-        "Materials: only the primary material. Flaws: 'None observed' if clean. "
-        "Omit anything speculative."
+        "Rewrite the prompt to produce bare-minimum viable output. Extremely short "
+        "title, 2-3 sentence description, broad high-volume tags, primary material "
+        "only. Omit anything speculative."
     ),
 }
 
+# Lazy-initialized Anthropic client for rewrite calls
+_rewrite_client = None
 
-def _real_expand_fn(parent_prompt: str, operator: str) -> str:
-    """Produce a meaningful system prompt variant by appending operator-specific guidance."""
-    suffix = _OPERATOR_REWRITES.get(operator, f"\n\n## Operator: {operator}")
+
+def _get_rewrite_client():
+    global _rewrite_client
+    if _rewrite_client is None:
+        import anthropic
+        _rewrite_client = anthropic.AsyncAnthropic()
+    return _rewrite_client
+
+
+async def _llm_expand_fn(parent_prompt: str, operator: str) -> str:
+    """Call an LLM to rewrite the parent prompt according to the operator."""
+    description = _OPERATOR_DESCRIPTIONS.get(
+        operator,
+        f"Rewrite the prompt to incorporate the '{operator}' strategy throughout.",
+    )
+    client = _get_rewrite_client()
+    response = await client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=2048,
+        system=_REWRITE_SYSTEM_PROMPT,
+        messages=[
+            {
+                "role": "user",
+                "content": (
+                    f"## Current system prompt\n\n{parent_prompt}\n\n"
+                    f"## Operator: {operator}\n\n{description}"
+                ),
+            }
+        ],
+    )
+    return response.content[0].text
+
+
+async def _default_expand_fn(parent_prompt: str, operator: str) -> str:
+    """Rewrite via LLM; fall back to static append if unavailable."""
+    try:
+        return await _llm_expand_fn(parent_prompt, operator)
+    except Exception as exc:
+        log.warning("LLM rewrite failed (%s), falling back to static append", exc)
+        return _static_expand_fn(parent_prompt, operator)
+
+
+def _static_expand_fn(parent_prompt: str, operator: str) -> str:
+    """Legacy static-suffix expansion used as fallback."""
+    _STATIC_SUFFIXES: Dict[str, str] = {
+        "tight_json": (
+            "\n\n## Operator: tight_json\n"
+            "Output ONLY the raw JSON object. No markdown fences, no commentary, "
+            "no explanations before or after. Every field must be present. "
+            "Keep prose values (title, description) concise and direct. "
+            "Minimize whitespace in output."
+        ),
+        "evidence_first": (
+            "\n\n## Operator: evidence_first\n"
+            "Before generating the listing, internally review the comparable sales data. "
+            "Cite specific comp prices and titles to justify your recommended price in "
+            "the description. In the description, reference at least 2 comparable sales "
+            "with their sold prices. Tags should match keywords found in top-performing comps."
+        ),
+        "speed_policy": (
+            "\n\n## Operator: speed_policy\n"
+            "Be maximally concise. Title: under 80 characters. Description: under 100 words. "
+            "Tags: single-word or two-word phrases only. Materials: list only what is clearly "
+            "visible. Flaws: one sentence max. Skip category_hints if uncertain. "
+            "Prioritize speed and brevity over completeness."
+        ),
+        "detail_heavy": (
+            "\n\n## Operator: detail_heavy\n"
+            "Provide comprehensive detail. Description should be 300-500 words covering: "
+            "precise item identification, condition assessment (note every visible flaw, "
+            "scratch, patina, wear pattern), estimated dimensions, materials with specificity "
+            "(e.g., 'hand-thrown stoneware with ash glaze' not just 'ceramic'), "
+            "provenance or era if determinable, and styling suggestions for the buyer. "
+            "Use all 13 tags with highly specific long-tail phrases."
+        ),
+        "minimal": (
+            "\n\n## Operator: minimal\n"
+            "Bare minimum fields. Title: item name + one key attribute. "
+            "Description: 2-3 sentences only — what it is, condition, price justification. "
+            "Tags: use broad, high-volume search terms. "
+            "Materials: only the primary material. Flaws: 'None observed' if clean. "
+            "Omit anything speculative."
+        ),
+    }
+    suffix = _STATIC_SUFFIXES.get(operator, f"\n\n## Operator: {operator}")
     return parent_prompt + suffix
-
-
-def _default_expand_fn(parent_prompt: str, operator: str) -> str:
-    """Alias kept for backward compatibility; delegates to real expansion."""
-    return _real_expand_fn(parent_prompt, operator)
 
 
 # -- config ----------------------------------------------------------------
@@ -148,7 +232,7 @@ class MCTSRunner:
         """Execute the MCTS loop until budget or variant cap is reached."""
         self.tree.add_node(root_prompt, operator="root", node_id="root")
         # initial expansion from root
-        self._expand_node("root")
+        await self._expand_node("root")
 
         while not self._should_stop():
             # pick any idle worker
@@ -218,7 +302,7 @@ class MCTSRunner:
 
         # 6. EXPAND (progressive widening)
         if self._should_expand(leaf):
-            self._expand_node(leaf_id)
+            await self._expand_node(leaf_id)
 
         # 7. UNLOCK + RELEASE VL
         unlock(leaf, worker_id)
@@ -278,7 +362,7 @@ class MCTSRunner:
         max_children = self.cfg.pw_k * math.pow(max(node.N, 1), self.cfg.pw_alpha)
         return len(node.children) < max_children
 
-    def _expand_node(self, node_id: str) -> None:
+    async def _expand_node(self, node_id: str) -> None:
         parent = self.tree.get_node(node_id)
         existing_ops = set()
         for cid in parent.children:
@@ -290,7 +374,11 @@ class MCTSRunner:
             max_children = self.cfg.pw_k * math.pow(max(parent.N, 1), self.cfg.pw_alpha)
             if len(parent.children) >= max_children:
                 break
-            prompt = self.expand_fn(parent.prompt_text, op)
+            result = self.expand_fn(parent.prompt_text, op)
+            if inspect.isawaitable(result):
+                prompt = await result
+            else:
+                prompt = result
             child = self.tree.add_node(prompt, parent_id=node_id, operator=op)
             self._log_event("system", "EXPAND", child.node_id, meta={"operator": op})
 

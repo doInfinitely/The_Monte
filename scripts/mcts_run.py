@@ -19,7 +19,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 
-from src.mcts.runner import MCTSRunner, MCTSConfig, _real_expand_fn
+from src.mcts.runner import MCTSRunner, MCTSConfig
 from src.mcts.events import EventStore
 from src.mcts.reward import compute_reward
 from src.pipeline.orchestrator import run_flow_with_prompt
@@ -111,7 +111,6 @@ async def _main(args: argparse.Namespace) -> None:
     runner = MCTSRunner(
         config=cfg,
         evaluate_fn=evaluate_fn,
-        expand_fn=_real_expand_fn,
         event_store=event_store,
         tuning_params=params,
     )
