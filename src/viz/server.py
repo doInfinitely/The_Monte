@@ -28,6 +28,7 @@ _pool: Optional[WorkerPool] = None
 _event_store: Optional[EventStore] = None
 _params: TuningParams = TuningParams()
 _tuning_agent = None  # Optional[TuningAgent] — set via configure()
+_runner = None  # Optional[MCTSRunner] — set via configure()
 
 
 def configure(
@@ -36,9 +37,10 @@ def configure(
     event_store: EventStore,
     params: Optional[TuningParams] = None,
     tuning_agent=None,
+    runner=None,
 ) -> None:
     """Wire up shared MCTS state for the viz endpoints."""
-    global _tree, _pool, _event_store, _params, _tuning_agent
+    global _tree, _pool, _event_store, _params, _tuning_agent, _runner
     _tree = tree
     _pool = pool
     _event_store = event_store
@@ -46,6 +48,8 @@ def configure(
         _params = params
     if tuning_agent is not None:
         _tuning_agent = tuning_agent
+    if runner is not None:
+        _runner = runner
 
 
 # -- static dashboard ------------------------------------------------------
@@ -182,6 +186,27 @@ async def agent_reject():
     if _tuning_agent is None:
         return {"error": "No tuning agent configured"}
     return _tuning_agent.reject_pending()
+
+
+# -- runner config ---------------------------------------------------------
+
+@router.get("/config")
+async def get_config():
+    if _runner is None:
+        return {"error": "No runner configured"}
+    cfg = _runner.cfg
+    return {"expand_batch": cfg.expand_batch, "pw_k": cfg.pw_k, "pw_alpha": cfg.pw_alpha}
+
+
+@router.post("/config")
+async def set_config(body: Dict[str, Any]):
+    if _runner is None:
+        return {"error": "No runner configured"}
+    cfg = _runner.cfg
+    for key in ("expand_batch", "pw_k", "pw_alpha"):
+        if key in body:
+            setattr(cfg, key, type(getattr(cfg, key))(body[key]))
+    return {"expand_batch": cfg.expand_batch, "pw_k": cfg.pw_k, "pw_alpha": cfg.pw_alpha}
 
 
 # -- params ----------------------------------------------------------------

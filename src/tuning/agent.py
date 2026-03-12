@@ -1,4 +1,4 @@
-"""Tuning agent — LLM-based automatic parameter adjuster using Claude API."""
+"""Tuning agent — LLM-based automatic parameter adjuster."""
 from __future__ import annotations
 
 import asyncio
@@ -12,7 +12,7 @@ from ..mcts.parallel import WorkerPool
 from ..mcts.events import EventStore
 from ..viz.params import TuningParams
 from .system_prompt import TUNING_AGENT_SYSTEM_PROMPT
-from .tools import TOOL_SCHEMAS, ToolExecutor
+from .tools import get_tool_schemas, ToolExecutor
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +24,12 @@ class TuningAgent:
     adjustments.  Runs on a configurable interval (default 60s) or on-demand.
     """
 
+    # default models per provider
+    _DEFAULT_MODELS = {
+        "anthropic": "claude-sonnet-4-20250514",
+        "openai": "gpt-4o",
+    }
+
     def __init__(
         self,
         tree: MCTSTree,
@@ -33,28 +39,29 @@ class TuningAgent:
         *,
         auto_apply: bool = False,
         interval_seconds: float = 60.0,
-        model: str = "claude-sonnet-4-20250514",
+        provider: str = "openai",
+        model: Optional[str] = None,
         max_tool_rounds: int = 5,
     ) -> None:
         self.executor = ToolExecutor(tree, pool, event_store, params, auto_apply)
         self.interval = interval_seconds
-        self.model = model
+        self.provider = provider
+        self.model = model or self._DEFAULT_MODELS.get(provider, "gpt-4o")
         self.max_tool_rounds = max_tool_rounds
         self._running = False
         self._last_result: Optional[Dict[str, Any]] = None
         self._client = None  # lazy init
 
-    # -- lazy Anthropic client ---------------------------------------------
+    # -- lazy client -------------------------------------------------------
 
     def _get_client(self):
         if self._client is None:
-            try:
+            if self.provider == "anthropic":
                 import anthropic
                 self._client = anthropic.Anthropic()
-            except ImportError:
-                raise RuntimeError(
-                    "anthropic SDK is required: pip install anthropic"
-                )
+            else:
+                import openai
+                self._client = openai.OpenAI()
         return self._client
 
     # -- public API --------------------------------------------------------
@@ -76,8 +83,14 @@ class TuningAgent:
 
     async def run_once(self) -> Dict[str, Any]:
         """Single agent invocation: gather metrics → diagnose → recommend."""
-        client = self._get_client()
+        if self.provider == "anthropic":
+            return await self._run_once_anthropic()
+        else:
+            return await self._run_once_openai()
 
+    async def _run_once_anthropic(self) -> Dict[str, Any]:
+        client = self._get_client()
+        tools = get_tool_schemas("anthropic")
         messages: List[Dict[str, Any]] = [
             {
                 "role": "user",
@@ -94,20 +107,17 @@ class TuningAgent:
                 model=self.model,
                 max_tokens=1024,
                 system=TUNING_AGENT_SYSTEM_PROMPT,
-                tools=TOOL_SCHEMAS,
+                tools=tools,
                 messages=messages,
             )
 
-            # check for tool use
             tool_uses = [b for b in response.content if b.type == "tool_use"]
             if not tool_uses:
-                # final text response
                 text = "".join(
                     b.text for b in response.content if hasattr(b, "text")
                 )
                 return self._parse_response(text)
 
-            # execute tools and build result message
             tool_results = []
             for tu in tool_uses:
                 result = self.executor.execute(tu.name, tu.input)
@@ -119,6 +129,46 @@ class TuningAgent:
 
             messages.append({"role": "assistant", "content": response.content})
             messages.append({"role": "user", "content": tool_results})
+
+        return {"diagnosis": "max tool rounds reached", "issues": [], "recommendation": {}}
+
+    async def _run_once_openai(self) -> Dict[str, Any]:
+        client = self._get_client()
+        tools = get_tool_schemas("openai")
+        messages: List[Dict[str, Any]] = [
+            {"role": "system", "content": TUNING_AGENT_SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": (
+                    "Analyse the current MCTS search state and recommend parameter "
+                    "adjustments if needed. Use tools to gather data, then respond "
+                    "with your diagnosis and recommendation JSON."
+                ),
+            },
+        ]
+
+        for _ in range(self.max_tool_rounds):
+            response = client.chat.completions.create(
+                model=self.model,
+                max_tokens=1024,
+                tools=tools,
+                messages=messages,
+            )
+
+            choice = response.choices[0]
+            tool_calls = choice.message.tool_calls
+            if not tool_calls:
+                return self._parse_response(choice.message.content or "")
+
+            messages.append(choice.message)
+            for tc in tool_calls:
+                args = json.loads(tc.function.arguments) if tc.function.arguments else {}
+                result = self.executor.execute(tc.function.name, args)
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": json.dumps(result, default=str),
+                })
 
         return {"diagnosis": "max tool rounds reached", "issues": [], "recommendation": {}}
 

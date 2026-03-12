@@ -99,6 +99,28 @@ class MCTSTree:
     def node_count(self) -> int:
         return len(self.nodes)
 
+    def load_checkpoint(self, data: Dict[str, Any]) -> None:
+        """Restore tree from a checkpoint dict (snapshot or viz snapshot format)."""
+        self.nodes.clear()
+        self.root_id = data.get("root_id")
+        for n in data["nodes"]:
+            nid = n.get("node_id") or n.get("id")
+            node = MCTSNode(
+                node_id=nid,
+                prompt_text=n.get("prompt_text", ""),
+                prompt_hash=n.get("prompt_hash", _hash_prompt(n.get("prompt_text", ""))),
+                parent_id=n.get("parent_id"),
+                children=list(n.get("children", [])),
+                N=n.get("N", 0),
+                W=n.get("W", 0.0),
+                VL=0,
+                locked_by=None,
+                locked_at=None,
+                created_by_operator=n.get("operator") or n.get("created_by_operator", ""),
+                depth=n.get("depth", 0),
+            )
+            self.nodes[nid] = node
+
     # -- serialization -----------------------------------------------------
 
     def snapshot(self) -> Dict[str, Any]:

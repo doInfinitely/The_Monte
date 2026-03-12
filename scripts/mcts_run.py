@@ -20,7 +20,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 
-from src.mcts.runner import MCTSRunner, MCTSConfig
+from src.mcts.runner import MCTSRunner, MCTSConfig, set_rewrite_provider
 from src.mcts.events import EventStore
 from src.mcts.reward import compute_reward
 from src.pipeline.orchestrator import run_flow_with_prompt
@@ -52,21 +52,26 @@ def _collect_images(ref_dir: str) -> list[str]:
     return sorted(unique)
 
 
-def _build_evaluator(ref_images: list[str]):
-    """Return an async evaluate_fn that picks a random ref image, runs the
-    pipeline with the prompt variant, and returns compute_reward(rr)."""
+def _build_evaluator(ref_images: list[str], eval_samples: int = 1):
+    """Return an async evaluate_fn that picks random ref images, runs the
+    pipeline with the prompt variant, and returns the average reward."""
 
     async def evaluate(prompt_text: str) -> float:
-        image_path = random.choice(ref_images)
-        log.info("Evaluating prompt on image: %s", image_path)
-        try:
-            rr = await run_flow_with_prompt(image_path=image_path, system_prompt=prompt_text)
-            reward = compute_reward(rr)
-            log.info("Reward=%.3f for image=%s", reward, os.path.basename(image_path))
-            return reward
-        except Exception:
-            log.exception("Evaluation failed for image %s", image_path)
-            return 0.0
+        images = random.sample(ref_images, min(eval_samples, len(ref_images)))
+        rewards = []
+        for image_path in images:
+            log.info("Evaluating prompt on image: %s", image_path)
+            try:
+                rr = await run_flow_with_prompt(image_path=image_path, system_prompt=prompt_text)
+                reward = compute_reward(rr)
+                log.info("Reward=%.3f for image=%s", reward, os.path.basename(image_path))
+                rewards.append(reward)
+            except Exception:
+                log.exception("Evaluation failed for image %s", image_path)
+                rewards.append(0.0)
+        avg = sum(rewards) / len(rewards)
+        log.info("Avg reward=%.3f over %d image(s)", avg, len(rewards))
+        return avg
 
     return evaluate
 
@@ -98,16 +103,21 @@ async def _main(args: argparse.Namespace) -> None:
     event_store = EventStore(db_path=events_db)
     print(f"Event store: {events_db}")
 
-    # 4. Build evaluator
-    evaluate_fn = _build_evaluator(ref_images)
+    # 4. Set LLM providers
+    set_rewrite_provider(args.rewrite_provider)
+    print(f"Rewrite provider: {args.rewrite_provider}, Tuning provider: {args.tuning_provider}")
 
-    # 5. Configure MCTS runner with live tuning params
+    # 5. Build evaluator
+    evaluate_fn = _build_evaluator(ref_images, eval_samples=args.eval_samples)
+
+    # 6. Configure MCTS runner with live tuning params
     params = TuningParams()
     cfg = MCTSConfig(
         budget_usd=args.budget,
         max_variants=args.max_variants,
         num_workers=args.workers,
         cost_per_eval_usd=args.cost_per_eval,
+        expand_batch=args.expand_batch,
     )
     runner = MCTSRunner(
         config=cfg,
@@ -116,7 +126,19 @@ async def _main(args: argparse.Namespace) -> None:
         tuning_params=params,
     )
 
-    # 6. Create tuning agent
+    # Load checkpoint if resuming
+    resuming = False
+    if args.resume:
+        checkpoint_path = Path(args.resume)
+        if checkpoint_path.exists():
+            checkpoint = json.loads(checkpoint_path.read_text())
+            runner.tree.load_checkpoint(checkpoint)
+            resuming = True
+            print(f"Resumed from checkpoint: {len(runner.tree.nodes)} nodes loaded")
+        else:
+            print(f"WARNING: Checkpoint {args.resume} not found, starting fresh")
+
+    # 7. Create tuning agent
     tuning_agent = TuningAgent(
         tree=runner.tree,
         pool=runner.pool,
@@ -124,10 +146,11 @@ async def _main(args: argparse.Namespace) -> None:
         params=params,
         auto_apply=args.auto_tune,
         interval_seconds=args.tune_interval,
+        provider=args.tuning_provider,
     )
 
     # 7. Wire up visualization dashboard
-    viz_configure(runner.tree, runner.pool, event_store, params, tuning_agent)
+    viz_configure(runner.tree, runner.pool, event_store, params, tuning_agent, runner)
 
     # 8. Start FastAPI server in background thread
     app = FastAPI(title="MCTS Prompt Optimizer")
@@ -156,7 +179,7 @@ async def _main(args: argparse.Namespace) -> None:
     loop.add_signal_handler(signal.SIGINT, _on_sigint)
     loop.add_signal_handler(signal.SIGTERM, _on_sigint)
 
-    await runner.run(root_prompt)
+    await runner.run(root_prompt, resume=resuming)
 
     # Stop tuning agent
     tuning_agent.stop()
@@ -212,18 +235,35 @@ async def _main(args: argparse.Namespace) -> None:
 def main():
     ap = argparse.ArgumentParser(description="Run MCTS prompt optimization")
     ap.add_argument("--ref", required=True, help="Path to reference image directory")
+    ap.add_argument("--resume", type=str, default=None, help="Path to tree checkpoint JSON to resume from")
     ap.add_argument("--budget", type=float, default=100.0, help="Budget in USD")
     ap.add_argument("--max_variants", type=int, default=15, help="Max tree nodes")
     ap.add_argument("--workers", type=int, default=4, help="Number of parallel workers")
     ap.add_argument("--port", type=int, default=8000, help="Dashboard port")
     ap.add_argument("--cost_per_eval", type=float, default=0.02, help="Cost per evaluation in USD")
     ap.add_argument("--events_db", type=str, default=None, help="Path to events SQLite DB")
+    ap.add_argument("--eval_samples", type=int, default=1, help="Number of images to average per evaluation (reduces variance)")
+    ap.add_argument("--expand_batch", type=int, default=1, help="Number of rewrites per expansion (more = wider branching)")
+    ap.add_argument("--rewrite_provider", choices=["openai", "anthropic"], default="openai", help="LLM provider for prompt rewriting")
+    ap.add_argument("--tuning_provider", choices=["openai", "anthropic"], default="openai", help="LLM provider for tuning agent")
     ap.add_argument("--auto_tune", action="store_true", help="Auto-apply tuning agent recommendations")
     ap.add_argument("--tune_interval", type=float, default=60.0, help="Tuning agent interval in seconds")
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    asyncio.run(_main(args))
+
+    # Suppress "Event loop is closed" noise from subprocess cleanup
+    import warnings
+    warnings.filterwarnings("ignore", message=".*Event loop is closed.*")
+
+    loop = asyncio.new_event_loop()
+    try:
+        loop.run_until_complete(_main(args))
+    finally:
+        # shut down async generators and executor before closing
+        loop.run_until_complete(loop.shutdown_asyncgens())
+        loop.run_until_complete(loop.shutdown_default_executor())
+        loop.close()
 
 
 if __name__ == "__main__":

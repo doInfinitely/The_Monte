@@ -16,28 +16,28 @@ from .analysis import (
     diagnose,
 )
 
-# -- tool schemas (for Claude tool_use) ------------------------------------
+# -- tool definitions (provider-neutral) -----------------------------------
 
-TOOL_SCHEMAS: List[Dict[str, Any]] = [
+_TOOLS = [
     {
         "name": "get_tree_snapshot",
         "description": "Returns current tree state — all nodes with N, Q, VL, depth, operator, lock status.",
-        "input_schema": {"type": "object", "properties": {}, "required": []},
+        "parameters": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "get_worker_status",
         "description": "Returns all worker states, collision rate, eval throughput.",
-        "input_schema": {"type": "object", "properties": {}, "required": []},
+        "parameters": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "get_tuning_metrics",
         "description": "Returns collision rate, spread entropy, reward-vs-visits summary, UCB breakdown.",
-        "input_schema": {"type": "object", "properties": {}, "required": []},
+        "parameters": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "get_node_ucb_probe",
         "description": "Returns UCB component breakdown for a node's children.",
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {"node_id": {"type": "string"}},
             "required": ["node_id"],
@@ -46,7 +46,7 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "name": "get_events",
         "description": "Returns recent event log entries.",
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {"last_n_minutes": {"type": "number", "default": 5}},
             "required": [],
@@ -55,7 +55,7 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "name": "adjust_params",
         "description": "Applies new UCB/VL parameters. Requires human approval unless auto-mode.",
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "c": {"type": "number"},
@@ -68,9 +68,38 @@ TOOL_SCHEMAS: List[Dict[str, Any]] = [
     {
         "name": "get_current_params",
         "description": "Returns the current c, vl_n, vl_w values.",
-        "input_schema": {"type": "object", "properties": {}, "required": []},
+        "parameters": {"type": "object", "properties": {}, "required": []},
     },
 ]
+
+
+def get_tool_schemas(provider: str = "openai") -> List[Dict[str, Any]]:
+    """Return tool schemas in the format expected by the given provider."""
+    if provider == "anthropic":
+        return [
+            {
+                "name": t["name"],
+                "description": t["description"],
+                "input_schema": t["parameters"],
+            }
+            for t in _TOOLS
+        ]
+    else:
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": t["name"],
+                    "description": t["description"],
+                    "parameters": t["parameters"],
+                },
+            }
+            for t in _TOOLS
+        ]
+
+
+# backwards compat
+TOOL_SCHEMAS = get_tool_schemas("anthropic")
 
 
 # -- tool executor ---------------------------------------------------------

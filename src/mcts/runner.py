@@ -40,32 +40,51 @@ Rules:
 - Return ONLY the rewritten system prompt text."""
 
 _rewrite_client = None
+_rewrite_provider: str = "openai"
+
+
+def set_rewrite_provider(provider: str) -> None:
+    """Set the provider for prompt rewriting: 'openai' or 'anthropic'."""
+    global _rewrite_provider, _rewrite_client
+    _rewrite_provider = provider
+    _rewrite_client = None  # reset cached client
 
 
 def _get_rewrite_client():
     global _rewrite_client
     if _rewrite_client is None:
-        import anthropic
-        _rewrite_client = anthropic.AsyncAnthropic()
+        if _rewrite_provider == "anthropic":
+            import anthropic
+            _rewrite_client = anthropic.AsyncAnthropic()
+        else:
+            import openai
+            _rewrite_client = openai.AsyncOpenAI()
     return _rewrite_client
 
 
 async def _llm_expand_fn(parent_prompt: str) -> str:
     """Call an LLM with high temperature to produce a diverse prompt variant."""
     client = _get_rewrite_client()
-    response = await client.messages.create(
-        model="claude-haiku-4-5-20251001",
-        max_tokens=2048,
-        temperature=1.0,
-        system=_REWRITE_SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": parent_prompt,
-            }
-        ],
-    )
-    return response.content[0].text
+    if _rewrite_provider == "anthropic":
+        response = await client.messages.create(
+            model="claude-haiku-4-5-20251001",
+            max_tokens=2048,
+            temperature=1.0,
+            system=_REWRITE_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": parent_prompt}],
+        )
+        return response.content[0].text
+    else:
+        response = await client.chat.completions.create(
+            model="gpt-4o-mini",
+            max_tokens=2048,
+            temperature=1.0,
+            messages=[
+                {"role": "system", "content": _REWRITE_SYSTEM_PROMPT},
+                {"role": "user", "content": parent_prompt},
+            ],
+        )
+        return response.choices[0].message.content
 
 
 async def _default_expand_fn(parent_prompt: str) -> str:
@@ -90,6 +109,8 @@ class MCTSConfig:
     # progressive widening: |children| <= k * N^alpha
     pw_k: float = 2.0
     pw_alpha: float = 0.5
+    # how many rewrites to generate per expansion
+    expand_batch: int = 1
     # cost per evaluation in USD (for budget tracking)
     cost_per_eval_usd: float = 0.02
 
@@ -132,26 +153,49 @@ class MCTSRunner:
 
     # -- public API --------------------------------------------------------
 
-    async def run(self, root_prompt: str) -> MCTSResult:
+    async def run(self, root_prompt: str, resume: bool = False) -> MCTSResult:
         """Execute the MCTS loop until budget or variant cap is reached."""
-        self.tree.add_node(root_prompt, operator="root", node_id="root")
-        self._log_event("system", "EXPAND", "root",
-                        meta={"prompt_text": root_prompt})
-        # initial expansion from root
-        await self._expand_node("root")
+        if not resume:
+            self.tree.add_node(root_prompt, operator="root", node_id="root")
+            self._log_event("system", "EXPAND", "root",
+                            meta={"prompt_text": root_prompt})
+            # initial expansion from root
+            await self._expand_node("root")
+        else:
+            # resuming from checkpoint — tree already loaded
+            self.total_evals = sum(1 for n in self.tree.nodes.values() if n.N > 0)
+            self.total_cost_usd = self.total_evals * self.cfg.cost_per_eval_usd
+
+        self._pending: set[asyncio.Task] = set()
 
         while not self._should_stop():
-            # pick any idle worker
-            worker = self._pick_idle_worker()
-            if worker is None:
+            # dispatch all idle workers
+            while (worker := self._pick_idle_worker()) is not None:
+                worker.set_state(WorkerState.SELECTING)
+                task = asyncio.create_task(
+                    self._worker_iteration(worker.worker_id))
+                self._pending.add(task)
+
+            # yield control so tasks run; wait for at least one to finish
+            if self._pending:
+                done, self._pending = await asyncio.wait(
+                    self._pending, return_when=asyncio.FIRST_COMPLETED)
+            else:
                 await asyncio.sleep(0.01)
-                continue
-            await self._worker_iteration(worker.worker_id)
+
+        # cancel in-flight workers on stop
+        for task in self._pending:
+            task.cancel()
+        if self._pending:
+            await asyncio.gather(*self._pending, return_exceptions=True)
+        self._pending = set()
 
         return self._build_result()
 
     def stop(self) -> None:
         self._stop = True
+        for task in getattr(self, '_pending', ()):
+            task.cancel()
 
     def collect_result(self) -> MCTSResult:
         """Build result from current tree state (works after interruption)."""
@@ -161,68 +205,86 @@ class MCTSRunner:
 
     async def _worker_iteration(self, worker_id: str) -> None:
         worker = self.pool.get_worker(worker_id)
+        path = []
+        leaf_id = None
+        locked = False
 
-        # 1. SELECT
-        worker.set_state(WorkerState.SELECTING)
-        path = self._select_path()
-        worker.current_path = path
-        leaf_id = path[-1]
-        self._log_event(worker_id, "SELECT_PATH", leaf_id, path=path)
+        try:
+            # 1. SELECT
+            worker.set_state(WorkerState.SELECTING)
+            path = self._select_path()
+            worker.current_path = path
+            leaf_id = path[-1]
+            self._log_event(worker_id, "SELECT_PATH", leaf_id, path=path)
 
-        # 2. APPLY VIRTUAL LOSS
-        apply_virtual_loss(self.tree, path)
-        self._log_event(worker_id, "APPLY_VL", leaf_id, path=path)
+            # 2. APPLY VIRTUAL LOSS
+            apply_virtual_loss(self.tree, path)
+            self._log_event(worker_id, "APPLY_VL", leaf_id, path=path)
 
-        # 3. TRY LOCK
-        leaf = self.tree.get_node(leaf_id)
-        worker.set_state(WorkerState.WAITING_FOR_LOCK)
-        self._log_event(worker_id, "LOCK_ATTEMPT", leaf_id)
+            # 3. TRY LOCK
+            leaf = self.tree.get_node(leaf_id)
+            worker.set_state(WorkerState.WAITING_FOR_LOCK)
+            self._log_event(worker_id, "LOCK_ATTEMPT", leaf_id)
 
-        if not try_lock(leaf, worker_id):
-            self.pool.record_collision()
+            if not try_lock(leaf, worker_id):
+                self.pool.record_collision()
+                release_virtual_loss(self.tree, path)
+                self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
+                worker.set_state(WorkerState.IDLE)
+                return
+
+            locked = True
+            worker.locked_leaf = leaf_id
+
+            # 4. EVALUATE
+            worker.set_state(WorkerState.EVALUATING)
+            batch_id = str(uuid.uuid4())[:8]
+            worker.current_batch_id = batch_id
+            self._log_event(worker_id, "EVAL_START", leaf_id, meta={"batch_id": batch_id})
+
+            t0 = time.time()
+            reward = await self.evaluate_fn(leaf.prompt_text)
+            duration = time.time() - t0
+
+            self.total_evals += 1
+            self.total_cost_usd += self.cfg.cost_per_eval_usd
+            self.pool.record_eval()
+            self._log_event(
+                worker_id, "EVAL_END", leaf_id,
+                meta={"batch_id": batch_id, "reward": reward, "duration": duration},
+            )
+
+            # 5. BACKPROP
+            worker.set_state(WorkerState.BACKPROP)
+            self._backprop(path, reward)
+            self._log_event(worker_id, "BACKPROP_DONE", leaf_id, meta={"reward": reward})
+
+            # 6. EXPAND (progressive widening)
+            if self._should_expand(leaf):
+                await self._expand_node(leaf_id)
+
+            # 7. UNLOCK + RELEASE VL
+            unlock(leaf, worker_id)
+            locked = False
             release_virtual_loss(self.tree, path)
             self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
+
+        except asyncio.CancelledError:
+            raise
+        finally:
+            # always clean up on cancel or error
+            if locked and leaf_id:
+                try:
+                    leaf = self.tree.get_node(leaf_id)
+                    unlock(leaf, worker_id)
+                except Exception:
+                    pass
+            if path:
+                release_virtual_loss(self.tree, path)
+            worker.locked_leaf = None
+            worker.current_path = []
+            worker.current_batch_id = None
             worker.set_state(WorkerState.IDLE)
-            return
-
-        worker.locked_leaf = leaf_id
-
-        # 4. EVALUATE
-        worker.set_state(WorkerState.EVALUATING)
-        batch_id = str(uuid.uuid4())[:8]
-        worker.current_batch_id = batch_id
-        self._log_event(worker_id, "EVAL_START", leaf_id, meta={"batch_id": batch_id})
-
-        t0 = time.time()
-        reward = await self.evaluate_fn(leaf.prompt_text)
-        duration = time.time() - t0
-
-        self.total_evals += 1
-        self.total_cost_usd += self.cfg.cost_per_eval_usd
-        self.pool.record_eval()
-        self._log_event(
-            worker_id, "EVAL_END", leaf_id,
-            meta={"batch_id": batch_id, "reward": reward, "duration": duration},
-        )
-
-        # 5. BACKPROP
-        worker.set_state(WorkerState.BACKPROP)
-        self._backprop(path, reward)
-        self._log_event(worker_id, "BACKPROP_DONE", leaf_id, meta={"reward": reward})
-
-        # 6. EXPAND (progressive widening)
-        if self._should_expand(leaf):
-            await self._expand_node(leaf_id)
-
-        # 7. UNLOCK + RELEASE VL
-        unlock(leaf, worker_id)
-        release_virtual_loss(self.tree, path)
-        self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
-
-        worker.locked_leaf = None
-        worker.current_path = []
-        worker.current_batch_id = None
-        worker.set_state(WorkerState.IDLE)
 
     # -- live UCB params ---------------------------------------------------
 
@@ -275,16 +337,19 @@ class MCTSRunner:
     async def _expand_node(self, node_id: str) -> None:
         parent = self.tree.get_node(node_id)
         max_children = self.cfg.pw_k * math.pow(max(parent.N, 1), self.cfg.pw_alpha)
-        if len(parent.children) >= max_children:
+        slots = int(max_children) - len(parent.children)
+        if slots <= 0:
             return
-        result = self.expand_fn(parent.prompt_text)
-        if inspect.isawaitable(result):
-            prompt = await result
-        else:
-            prompt = result
-        child = self.tree.add_node(prompt, parent_id=node_id, operator="rewrite")
-        self._log_event("system", "EXPAND", child.node_id,
-                        meta={"prompt_text": prompt})
+        count = min(slots, self.cfg.expand_batch)
+        for _ in range(count):
+            result = self.expand_fn(parent.prompt_text)
+            if inspect.isawaitable(result):
+                prompt = await result
+            else:
+                prompt = result
+            child = self.tree.add_node(prompt, parent_id=node_id, operator="rewrite")
+            self._log_event("system", "EXPAND", child.node_id,
+                            meta={"prompt_text": prompt})
 
     # -- budget / stop condition -------------------------------------------
 

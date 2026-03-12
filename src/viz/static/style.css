@@ -179,9 +179,15 @@ body {
 }
 
 .link {
-  fill: none;
   stroke: #3a3d4a;
   stroke-width: 1.5px;
+  fill: none;
+}
+
+.q-label {
+  font-size: 9px;
+  fill: #a0b0c0;
+  font-weight: 600;
 }
 
 .vl-badge {

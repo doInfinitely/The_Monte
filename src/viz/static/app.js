@@ -34,87 +34,104 @@
     return `rgb(${r},${g},80)`;
   }
 
+  // -- Force simulation state (persists across renders) --------------------
+  let sim = null;
+  let simNodes = [];
+  let simLinks = [];
+
   function renderTree(snap) {
     if (!snap || !snap.nodes || snap.nodes.length === 0) return;
 
     const nodeMap = {};
     snap.nodes.forEach((n) => (nodeMap[n.id] = n));
 
-    // build hierarchy
-    const root = nodeMap[snap.root_id];
-    if (!root) return;
-
-    function buildHierarchy(nodeData) {
-      const kids = (nodeData.children || [])
-        .map((cid) => nodeMap[cid])
-        .filter(Boolean);
-      return {
-        data: nodeData,
-        children: kids.length ? kids.map(buildHierarchy) : null,
-      };
-    }
-
-    const hierarchy = d3.hierarchy(buildHierarchy(root), (d) => d.children);
     const container = document.getElementById("tree-container");
     const w = container.clientWidth;
     const h = container.clientHeight;
-
     treeSvg.attr("width", w).attr("height", h);
 
-    const treeLayout = d3.tree().size([h - 40, w - 160]);
-    treeLayout(hierarchy);
+    // build flat node/link arrays, preserving positions from previous tick
+    const oldPos = {};
+    simNodes.forEach((sn) => (oldPos[sn.id] = { x: sn.x, y: sn.y }));
 
+    simNodes = snap.nodes.map((n) => {
+      const prev = oldPos[n.id];
+      const isRoot = n.id === snap.root_id;
+      return {
+        id: n.id,
+        data: n,
+        x: isRoot ? w / 2 : (prev ? prev.x : w / 2 + (Math.random() - 0.5) * 100),
+        y: isRoot ? h / 2 : (prev ? prev.y : h / 2 + (Math.random() - 0.5) * 100),
+        fx: isRoot ? w / 2 : null,
+        fy: isRoot ? h / 2 : null,
+      };
+    });
+
+    const simNodeMap = {};
+    simNodes.forEach((sn) => (simNodeMap[sn.id] = sn));
+
+    simLinks = [];
+    snap.nodes.forEach((n) => {
+      if (n.parent_id && simNodeMap[n.parent_id]) {
+        simLinks.push({ source: simNodeMap[n.parent_id], target: simNodeMap[n.id] });
+      }
+    });
+
+    // create or update force simulation
+    if (!sim) {
+      sim = d3.forceSimulation()
+        .force("charge", d3.forceManyBody().strength(-120))
+        .force("center", d3.forceCenter(w / 2, h / 2).strength(0.05))
+        .force("link", d3.forceLink().id((d) => d.id).distance(60).strength(0.7))
+        .force("collide", d3.forceCollide().radius(20))
+        .alphaDecay(0.02)
+        .on("tick", ticked);
+    } else {
+      sim.force("center", d3.forceCenter(w / 2, h / 2).strength(0.05));
+    }
+
+    sim.nodes(simNodes);
+    sim.force("link").links(simLinks);
+    sim.alpha(0.3).restart();
+
+    // -- bindDOM ---
     // links
     const links = treeG
       .selectAll(".link")
-      .data(hierarchy.links(), (d) => d.target.data.data.id);
-    links
-      .enter()
-      .append("path")
-      .attr("class", "link")
-      .merge(links)
-      .attr(
-        "d",
-        d3
-          .linkHorizontal()
-          .x((d) => d.y + 80)
-          .y((d) => d.x + 20)
-      );
+      .data(simLinks, (d) => d.target.id);
+    links.enter().append("line").attr("class", "link");
     links.exit().remove();
 
     // nodes
     const nodes = treeG
       .selectAll(".node")
-      .data(hierarchy.descendants(), (d) => d.data.data.id);
+      .data(simNodes, (d) => d.id);
     const entered = nodes.enter().append("g").attr("class", "node");
     entered.append("circle");
     entered.append("text");
+    entered.append("text").attr("class", "q-label");
     entered.append("text").attr("class", "vl-badge");
 
     const merged = entered.merge(nodes);
-    merged.attr(
-      "transform",
-      (d) => `translate(${d.y + 80},${d.x + 20})`
-    );
 
     merged
       .select("circle")
-      .attr("r", (d) => Math.max(5, Math.log(d.data.data.N + 1) * 4))
-      .style("fill", (d) => qColor(Math.max(0, Math.min(1, d.data.data.Q))))
+      .attr("r", (d) => Math.max(5, Math.log(d.data.N + 1) * 4))
+      .style("fill", (d) => qColor(Math.max(0, Math.min(1, d.data.Q))))
       .style("stroke", (d) =>
-        d.data.data.locked_by ? "#ff6b6b" : "#69db7c"
+        d.data.locked_by ? "#ff6b6b" : "#69db7c"
       )
       .style("stroke-width", (d) =>
-        Math.max(1, Math.min(4, d.data.data.ucb))
+        Math.max(1, Math.min(4, d.data.ucb))
       )
       .on("mouseover", (event, d) => {
-        const n = d.data.data;
+        const n = d.data;
         tooltip.style.display = "block";
         tooltip.innerHTML = `<strong>${n.id.slice(0, 8)}</strong><br>
           Op: ${n.operator}<br>
           N=${n.N} Q=${n.Q.toFixed(3)} W=${n.W.toFixed(3)}<br>
           VL=${n.VL} UCB=${n.ucb.toFixed(3)}<br>
-          Locked: ${n.locked_by || "—"}`;
+          Locked: ${n.locked_by || "\u2014"}`;
         tooltip.style.left = event.pageX + 12 + "px";
         tooltip.style.top = event.pageY - 10 + "px";
       })
@@ -123,37 +140,39 @@
       })
       .on("click", (event, d) => {
         event.stopPropagation();
-        showPromptPanel(d.data.data);
+        showPromptPanel(d.data);
       });
 
     merged
-      .select("text:not(.vl-badge)")
+      .select("text:not(.q-label):not(.vl-badge)")
       .attr("dy", -10)
       .attr("text-anchor", "middle")
-      .text((d) => {
-        const n = d.data.data;
-        return n.operator ? n.operator.slice(0, 8) : "";
-      });
+      .text((d) => d.data.operator ? d.data.operator.slice(0, 8) : "");
+
+    merged
+      .select(".q-label")
+      .attr("dy", 22)
+      .attr("text-anchor", "middle")
+      .text((d) => d.data.N > 0 ? d.data.Q.toFixed(2) : "");
 
     merged
       .select(".vl-badge")
       .attr("dx", 10)
       .attr("dy", -6)
-      .text((d) => (d.data.data.VL > 0 ? d.data.data.VL : ""));
+      .text((d) => (d.data.VL > 0 ? d.data.VL : ""));
 
     // worker path halos
     treeG.selectAll(".worker-halo").remove();
     if (snap.workers) {
-      snap.workers.forEach((w, i) => {
-        if (!w.current_path || w.current_path.length === 0) return;
+      snap.workers.forEach((wk, i) => {
+        if (!wk.current_path || wk.current_path.length === 0) return;
         const color = WORKER_COLORS[i % WORKER_COLORS.length];
-        w.current_path.forEach((nid) => {
+        wk.current_path.forEach((nid) => {
           const nd = merged
-            .filter((d) => d.data.data.id === nid)
+            .filter((d) => d.id === nid)
             .node();
           if (nd) {
-            const sel = d3.select(nd);
-            sel
+            d3.select(nd)
               .append("circle")
               .attr("class", "worker-halo")
               .attr("r", 14)
@@ -166,6 +185,34 @@
     nodes.exit().remove();
   }
 
+  function ticked() {
+    treeG.selectAll(".link")
+      .attr("x1", (d) => d.source.x)
+      .attr("y1", (d) => d.source.y)
+      .attr("x2", (d) => d.target.x)
+      .attr("y2", (d) => d.target.y);
+
+    treeG.selectAll(".node")
+      .attr("transform", (d) => `translate(${d.x},${d.y})`);
+  }
+
+  // -- Snap to node --------------------------------------------------------
+
+  function snapToNode(nodeId) {
+    const target = simNodes.find((sn) => sn.id === nodeId);
+    if (!target) return;
+    const container = document.getElementById("tree-container");
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    const scale = 1.5;
+    const tx = w / 2 - target.x * scale;
+    const ty = h / 2 - target.y * scale;
+    treeSvg.transition().duration(500).call(
+      zoom.transform,
+      d3.zoomIdentity.translate(tx, ty).scale(scale)
+    );
+  }
+
   // -- Worker Panel --------------------------------------------------------
 
   function renderWorkers(snap) {
@@ -176,7 +223,7 @@
     }
     tbody.innerHTML = snap.workers
       .map(
-        (w) => `<tr>
+        (w) => `<tr class="worker-row" data-leaf="${w.locked_leaf || ""}" style="cursor:pointer;">
         <td>${w.worker_id}</td>
         <td><span class="state-badge state-${w.state}">${w.state}</span></td>
         <td>${w.locked_leaf ? w.locked_leaf.slice(0, 8) : "—"}</td>
@@ -184,6 +231,14 @@
       </tr>`
       )
       .join("");
+
+    tbody.querySelectorAll(".worker-row").forEach((row) => {
+      row.addEventListener("click", () => {
+        const leafId = row.dataset.leaf;
+        if (!leafId) return;
+        snapToNode(leafId);
+      });
+    });
   }
 
   // -- Charts (simple canvas) ---------------------------------------------
