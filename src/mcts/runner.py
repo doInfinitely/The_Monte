@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import logging
 import math
 import time
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from ..core.config import settings
@@ -113,6 +115,9 @@ class MCTSConfig:
     expand_batch: int = 1
     # cost per evaluation in USD (for budget tracking)
     cost_per_eval_usd: float = 0.02
+    # auto-checkpoint every N evaluations (0 = disabled)
+    checkpoint_every: int = 25
+    checkpoint_path: str = "results/mcts/tree_checkpoint.json"
 
 
 # -- result ----------------------------------------------------------------
@@ -150,6 +155,7 @@ class MCTSRunner:
         self.total_cost_usd: float = 0.0
         self.total_evals: int = 0
         self._stop = False
+        self._last_checkpoint_evals: int = 0
 
     # -- public API --------------------------------------------------------
 
@@ -190,6 +196,10 @@ class MCTSRunner:
             await asyncio.gather(*self._pending, return_exceptions=True)
         self._pending = set()
 
+        # final checkpoint on exit
+        self._last_checkpoint_evals = 0  # force save
+        self._maybe_checkpoint()
+
         return self._build_result()
 
     def stop(self) -> None:
@@ -215,22 +225,19 @@ class MCTSRunner:
             path = self._select_path()
             worker.current_path = path
             leaf_id = path[-1]
-            self._log_event(worker_id, "SELECT_PATH", leaf_id, path=path)
 
             # 2. APPLY VIRTUAL LOSS
             apply_virtual_loss(self.tree, path)
-            self._log_event(worker_id, "APPLY_VL", leaf_id, path=path)
 
             # 3. TRY LOCK
             leaf = self.tree.get_node(leaf_id)
             worker.set_state(WorkerState.WAITING_FOR_LOCK)
-            self._log_event(worker_id, "LOCK_ATTEMPT", leaf_id)
 
             if not try_lock(leaf, worker_id):
                 self.pool.record_collision()
                 release_virtual_loss(self.tree, path)
-                self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
                 worker.set_state(WorkerState.IDLE)
+                await asyncio.sleep(0.05)
                 return
 
             locked = True
@@ -259,6 +266,9 @@ class MCTSRunner:
             self._backprop(path, reward)
             self._log_event(worker_id, "BACKPROP_DONE", leaf_id, meta={"reward": reward})
 
+            # 5b. AUTO-CHECKPOINT
+            self._maybe_checkpoint()
+
             # 6. EXPAND (progressive widening)
             if self._should_expand(leaf):
                 await self._expand_node(leaf_id)
@@ -267,7 +277,6 @@ class MCTSRunner:
             unlock(leaf, worker_id)
             locked = False
             release_virtual_loss(self.tree, path)
-            self._log_event(worker_id, "RELEASE_VL", leaf_id, path=path)
 
         except asyncio.CancelledError:
             raise
@@ -397,6 +406,23 @@ class MCTSRunner:
             total_cost_usd=self.total_cost_usd,
             variant_stats=stats,
         )
+
+    def _maybe_checkpoint(self) -> None:
+        """Save tree checkpoint if enough evaluations have passed."""
+        if self.cfg.checkpoint_every <= 0:
+            return
+        since = self.total_evals - self._last_checkpoint_evals
+        if since >= self.cfg.checkpoint_every:
+            self._last_checkpoint_evals = self.total_evals
+            try:
+                p = Path(self.cfg.checkpoint_path)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                tmp = p.with_suffix(".tmp")
+                tmp.write_text(json.dumps(self.tree.snapshot()), encoding="utf-8")
+                tmp.replace(p)
+                log.info("Checkpoint saved (%d nodes, %d evals)", self.tree.node_count(), self.total_evals)
+            except Exception:
+                log.exception("Failed to write checkpoint")
 
     @staticmethod
     async def _default_evaluate(prompt_text: str) -> float:

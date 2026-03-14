@@ -37,6 +37,23 @@ async def _run_scraper(
         return []
 
 
+async def _run_scraper_in_tab(
+    name: str,
+    fn: SearchFn,
+    query: str,
+    caps: Dict[str, int],
+    cache: Any,
+    browser: Any,
+) -> List[CompsRecord]:
+    """Run a single scraper in its own browser tab for isolation."""
+    try:
+        async with browser.new_tab() as tab:
+            return await fn(query, caps, cache=cache, browser=tab)
+    except Exception:
+        log.exception("Scraper %s failed for query: %s", name, query)
+        return []
+
+
 async def aggregate_comps(
     query: str,
     caps: Dict[str, int],
@@ -77,15 +94,25 @@ async def aggregate_comps(
       the others are still returned.
     - The global cap ``max_text_comps_fetched`` is enforced across all
       sources combined. Individual scrapers also respect the cap internally.
+    - When running in parallel, each scraper gets its own browser tab to
+      prevent concurrent navigations from aborting each other.
     """
     scrapers = scrapers or DEFAULT_SCRAPERS
     max_total = caps.get("max_text_comps_fetched", 40)
 
+    has_tabs = hasattr(browser, "new_tab")
+
     if parallel:
-        tasks = [
-            _run_scraper(s["name"], s["fn"], query, caps, cache, browser)
-            for s in scrapers
-        ]
+        if has_tabs:
+            tasks = [
+                _run_scraper_in_tab(s["name"], s["fn"], query, caps, cache, browser)
+                for s in scrapers
+            ]
+        else:
+            tasks = [
+                _run_scraper(s["name"], s["fn"], query, caps, cache, browser)
+                for s in scrapers
+            ]
         results_per_source = await asyncio.gather(*tasks)
     else:
         results_per_source = []

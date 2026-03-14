@@ -131,6 +131,11 @@ class PlaywrightBrowserSession:
                 out.append(v)
         return out
 
+    def new_tab(self) -> "BrowserTab":
+        """Create a new tab (page) that shares this browser context."""
+        assert self._ctx is not None, "Session not started — use `async with`."
+        return BrowserTab(self._ctx, self.timeout_ms)
+
     # -- helpers beyond the protocol -----------------------------------------
 
     async def wait_for(self, css: str, *, timeout_ms: Optional[int] = None) -> bool:
@@ -164,6 +169,97 @@ class PlaywrightBrowserSession:
     async def set_cookies(self, cookies: List[Dict]) -> None:
         assert self._ctx is not None
         await self._ctx.add_cookies(cookies)
+
+
+class BrowserTab:
+    """A lightweight tab (new page) within an existing browser context.
+
+    Shares the browser context but has its own isolated page, so multiple
+    tabs can navigate concurrently without aborting each other.
+
+    Usage::
+
+        async with PlaywrightBrowserSession() as browser:
+            async with browser.new_tab() as tab:
+                await tab.get("https://example.com")
+    """
+
+    def __init__(self, ctx: BrowserContext, timeout_ms: int) -> None:
+        self._ctx = ctx
+        self.timeout_ms = timeout_ms
+        self._page: Optional[Page] = None
+
+    async def __aenter__(self) -> "BrowserTab":
+        self._page = await self._ctx.new_page()
+        self._page.set_default_timeout(self.timeout_ms)
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb) -> None:
+        if self._page:
+            try:
+                await self._page.close()
+            except Exception:
+                log.debug("tab page close error (suppressed)", exc_info=True)
+
+    @property
+    def page(self) -> Page:
+        assert self._page is not None, "Tab not started — use `async with`."
+        return self._page
+
+    async def get(self, url: str) -> None:
+        await self.page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+
+    async def content(self) -> str:
+        return await self.page.content()
+
+    async def query_text(self, css: str) -> Optional[str]:
+        el = await self.page.query_selector(css)
+        if el is None:
+            return None
+        return (await el.inner_text()).strip()
+
+    async def query_all_text(self, css: str, limit: int = 50) -> List[str]:
+        els = await self.page.query_selector_all(css)
+        out: List[str] = []
+        for el in els[:limit]:
+            txt = (await el.inner_text()).strip()
+            if txt:
+                out.append(txt)
+        return out
+
+    async def query_attr(self, css: str, attr: str) -> Optional[str]:
+        el = await self.page.query_selector(css)
+        if el is None:
+            return None
+        return await el.get_attribute(attr)
+
+    async def query_all_attrs(self, css: str, attr: str, limit: int = 50) -> List[str]:
+        els = await self.page.query_selector_all(css)
+        out: List[str] = []
+        for el in els[:limit]:
+            v = await el.get_attribute(attr)
+            if v:
+                out.append(v)
+        return out
+
+    async def wait_for(self, css: str, *, timeout_ms: Optional[int] = None) -> bool:
+        try:
+            await self.page.wait_for_selector(css, timeout=timeout_ms or self.timeout_ms)
+            return True
+        except PlaywrightTimeout:
+            return False
+
+    async def click(self, css: str, *, timeout_ms: Optional[int] = None) -> None:
+        await self.page.click(css, timeout=timeout_ms or self.timeout_ms)
+
+    async def scroll_to_bottom(self, pause_ms: int = 500, max_scrolls: int = 10) -> None:
+        for _ in range(max_scrolls):
+            prev = await self.page.evaluate("document.body.scrollHeight")
+            await self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            await asyncio.sleep(pause_ms / 1000)
+            curr = await self.page.evaluate("document.body.scrollHeight")
+            if curr == prev:
+                break
 
 
 # ---------------------------------------------------------------------------

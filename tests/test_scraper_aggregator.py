@@ -196,6 +196,8 @@ async def test_cache_and_browser_forwarded():
     """Cache and browser are forwarded to each scraper function."""
     cache_mock = MagicMock()
     browser_mock = MagicMock()
+    # Remove new_tab so aggregator falls back to passing browser directly
+    del browser_mock.new_tab
     s1 = _scraper("ebay", [])
 
     await aggregate_comps(
