@@ -118,6 +118,8 @@ class MCTSConfig:
     # auto-checkpoint every N evaluations (0 = disabled)
     checkpoint_every: int = 25
     checkpoint_path: str = "results/mcts/tree_checkpoint.json"
+    # maximum tree depth (prevents degenerate chains)
+    max_depth: int = 12
 
 
 # -- result ----------------------------------------------------------------
@@ -339,7 +341,9 @@ class MCTSRunner:
     # -- expansion ---------------------------------------------------------
 
     def _should_expand(self, node: MCTSNode) -> bool:
-        """Progressive widening: |children| <= k * N^alpha."""
+        """Progressive widening: |children| <= k * N^alpha, capped by max_depth."""
+        if node.depth >= self.cfg.max_depth:
+            return False
         max_children = self.cfg.pw_k * math.pow(max(node.N, 1), self.cfg.pw_alpha)
         return len(node.children) < max_children
 
