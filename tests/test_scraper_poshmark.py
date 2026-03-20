@@ -78,7 +78,7 @@ def _make_mock_element(text="", attrs=None, children=None):
 
 def _make_card(title="Test Item", price="$50.00",
                url="https://poshmark.com/listing/Test-Item-xyz789",
-               image="https://img.com/pic.jpg", sold_text="SOLD"):
+               image="https://img.cloudfront.net/pic.jpg", sold_text="SOLD"):
     title_el = _make_mock_element(title)
     price_el = _make_mock_element(price)
     link_el = _make_mock_element(attrs={"href": url})
@@ -86,15 +86,28 @@ def _make_card(title="Test Item", price="$50.00",
     sold_el = _make_mock_element(sold_text) if sold_text else None
 
     children = {
+        # Primary selectors
         ".tile__title": title_el,
-        "a[title]": title_el,
         ".fw--bold": price_el,
-        "span[class*='price']": price_el,
         "a[href*='/listing/']": link_el,
         "img.tile__photo": img_el,
-        "img": img_el,
         ".sold-tag": sold_el,
+        # Fallback selectors
+        "a[title]": title_el,
+        "span[class*='title']": title_el,
+        ".listing__title": title_el,
+        "span[class*='price']": price_el,
+        "span[class*='Price']": price_el,
+        "div[class*='price']": price_el,
+        "a.tile__covershot": link_el,
+        "a": link_el,
+        "img[data-src*='poshmark']": img_el,
+        "img[src*='poshmark']": img_el,
+        "img[src*='cloudfront']": img_el,
+        "img": img_el,
         "[class*='sold']": None,
+        "span.sold-tag": sold_el,
+        "div[class*='Sold']": None,
     }
     card = _make_mock_element(children=children)
     return card
@@ -122,6 +135,18 @@ async def test_parse_results_respects_limit():
     assert len(results) == 3
 
 
+@pytest.mark.asyncio
+async def test_parse_results_filters_placeholder_images():
+    """Placeholder images should be filtered out."""
+    cards = [_make_card(title="Item", image="data:image/gif;base64,abc")]
+    page = AsyncMock()
+    page.query_selector_all = AsyncMock(return_value=cards)
+
+    results = await _parse_results(page, limit=10)
+    assert len(results) == 1
+    assert results[0]["image"] == ""
+
+
 # -- search_sold ---------------------------------------------------------------
 
 @pytest.mark.asyncio
@@ -131,6 +156,8 @@ async def test_search_sold_source():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title="Test"),
     ])
+    browser.page.title = AsyncMock(return_value="Poshmark")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("test", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
     assert len(comps) >= 1
@@ -145,6 +172,8 @@ async def test_search_sold_cap_respected():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title=f"Item {i}") for i in range(20)
     ])
+    browser.page.title = AsyncMock(return_value="Poshmark")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("test", {"max_text_comps_fetched": 5}, cache=None, browser=browser)
     assert len(comps) <= 5
@@ -180,6 +209,8 @@ async def test_search_sold_cache_miss():
     browser = AsyncMock()
     browser.page = AsyncMock()
     browser.page.query_selector_all = AsyncMock(return_value=[_make_card()])
+    browser.page.title = AsyncMock(return_value="Poshmark")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("fresh", {"max_text_comps_fetched": 10}, cache=cache, browser=browser)
     assert len(comps) >= 1
@@ -192,4 +223,16 @@ async def test_search_sold_browser_error():
     browser.get.side_effect = RuntimeError("Blocked")
 
     comps = await search_sold("error", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
+    assert comps == []
+
+
+@pytest.mark.asyncio
+async def test_search_sold_captcha_returns_empty():
+    """CAPTCHA detection causes early return with empty list."""
+    browser = AsyncMock()
+    browser.page = AsyncMock()
+    browser.page.title = AsyncMock(return_value="Access Denied")
+    browser.page.evaluate = AsyncMock(return_value="blocked unusual traffic detected")
+
+    comps = await search_sold("captcha", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
     assert comps == []

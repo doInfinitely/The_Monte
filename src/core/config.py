@@ -29,5 +29,9 @@ class Settings(BaseSettings):
     vl_n: float = 1.0
     vl_w: float = 1.0
 
+    # Scraper resilience
+    scraper_stagger_ms: int = 500   # delay between parallel scraper launches
+    scraper_max_retries: int = 1    # retry count on scraper failure
+
 
 settings = Settings()

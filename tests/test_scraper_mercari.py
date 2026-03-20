@@ -79,21 +79,32 @@ def _make_mock_element(text="", attrs=None, children=None):
 
 def _make_card(title="Test Item", price="$50.00",
                url="https://www.mercari.com/item/m99999/",
-               image="https://img.com/pic.jpg", sold_text="Sold"):
+               image="https://static.mercdn.net/pic.jpg", sold_text="Sold"):
     title_el = _make_mock_element(title)
     price_el = _make_mock_element(price)
     img_el = _make_mock_element(attrs={"src": image})
     sold_el = _make_mock_element(sold_text) if sold_text else None
 
     children = {
+        # Primary selectors
         "[data-testid='ItemName']": title_el,
-        "span": title_el,
         "[data-testid='ItemPrice']": price_el,
-        "span[class*='price']": price_el,
-        "a[href*='/item/']": _make_mock_element(attrs={"href": url}),
-        "img": img_el,
         "[data-testid='SoldBadge']": sold_el,
+        # Fallback selectors
+        "[data-testid='ItemInfo'] span": title_el,
+        "span[class*='ItemName']": title_el,
+        "span": title_el,
+        "span[class*='price']": price_el,
+        "span[class*='Price']": price_el,
         "span[class*='sold']": None,
+        "span[class*='Sold']": None,
+        "div[class*='sold']": None,
+        # Link + Image
+        "a[href*='/item/']": _make_mock_element(attrs={"href": url}),
+        "img[src*='mercdn']": img_el,
+        "img[src*='static.mercdn']": img_el,
+        "img[data-testid]": img_el,
+        "img": img_el,
     }
     card = _make_mock_element(children=children)
     card.get_attribute = AsyncMock(return_value=url)
@@ -122,6 +133,18 @@ async def test_parse_results_respects_limit():
     assert len(results) == 3
 
 
+@pytest.mark.asyncio
+async def test_parse_results_filters_placeholder_images():
+    """Placeholder images should be filtered out."""
+    cards = [_make_card(title="Item", image="data:image/gif;base64,R0lGODlh")]
+    page = AsyncMock()
+    page.query_selector_all = AsyncMock(return_value=cards)
+
+    results = await _parse_results(page, limit=10)
+    assert len(results) == 1
+    assert results[0]["image"] == ""
+
+
 # -- search_sold ---------------------------------------------------------------
 
 @pytest.mark.asyncio
@@ -131,6 +154,8 @@ async def test_search_sold_source():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title="Test"),
     ])
+    browser.page.title = AsyncMock(return_value="Mercari")
+    browser.page.evaluate = AsyncMock(return_value="search results")
 
     comps = await search_sold("test", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
     assert len(comps) >= 1
@@ -145,6 +170,8 @@ async def test_search_sold_cap_respected():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title=f"Item {i}") for i in range(20)
     ])
+    browser.page.title = AsyncMock(return_value="Mercari")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("test", {"max_text_comps_fetched": 5}, cache=None, browser=browser)
     assert len(comps) <= 5
@@ -179,6 +206,8 @@ async def test_search_sold_cache_miss():
     browser = AsyncMock()
     browser.page = AsyncMock()
     browser.page.query_selector_all = AsyncMock(return_value=[_make_card()])
+    browser.page.title = AsyncMock(return_value="Mercari")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("fresh", {"max_text_comps_fetched": 10}, cache=cache, browser=browser)
     assert len(comps) >= 1
@@ -192,3 +221,37 @@ async def test_search_sold_browser_error():
 
     comps = await search_sold("error", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
     assert comps == []
+
+
+@pytest.mark.asyncio
+async def test_search_sold_captcha_returns_empty():
+    """CAPTCHA detection causes early return with empty list."""
+    browser = AsyncMock()
+    browser.page = AsyncMock()
+    browser.page.title = AsyncMock(return_value="Verify")
+    browser.page.evaluate = AsyncMock(return_value="Are you a robot? Please complete the captcha")
+
+    comps = await search_sold("captcha", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
+    assert comps == []
+
+
+@pytest.mark.asyncio
+async def test_search_sold_spa_fallback_selectors():
+    """When primary SPA wait selector misses, fallbacks are tried."""
+    browser = AsyncMock()
+    browser.page = AsyncMock()
+    browser.page.title = AsyncMock(return_value="Mercari")
+    browser.page.evaluate = AsyncMock(return_value="results")
+    browser.page.query_selector_all = AsyncMock(return_value=[_make_card()])
+
+    # wait_for returns False for primary, True for fallback
+    call_count = 0
+    async def _wait_for(sel, *, timeout_ms=None):
+        nonlocal call_count
+        call_count += 1
+        return call_count > 1  # first call fails, second succeeds
+
+    browser.wait_for = _wait_for
+
+    comps = await search_sold("test", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
+    assert len(comps) >= 1

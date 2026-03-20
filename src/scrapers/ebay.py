@@ -8,10 +8,37 @@ from urllib.parse import quote_plus
 
 from ..cache.keys import key_query_to_comps
 from ..core.models import CompsRecord
+from .base import detect_captcha, is_placeholder_image, query_first
 
 log = logging.getLogger(__name__)
 
 _SOURCE = "ebay"
+
+# ---------------------------------------------------------------------------
+# Selector chains — ordered by preference (most specific first).
+# When the primary selector misses, query_first logs a warning so we know
+# the DOM changed and can update the chain.
+# ---------------------------------------------------------------------------
+
+_SEL_CARDS = ("li.s-item", "li[data-viewport]", "div.s-item__wrapper")
+
+_SEL_TITLE = (
+    ".s-item__title span[role='heading']",
+    ".s-item__title",
+    "h3.s-item__title",
+)
+
+_SEL_PRICE = (".s-item__price", "span.s-item__price", "span[class*='price']")
+
+_SEL_LINK = ("a.s-item__link", "a[href*='/itm/']")
+
+_SEL_IMAGE = (
+    ".s-item__image-wrapper img",
+    ".s-item__image img",
+    "img[src*='ebayimg']",
+)
+
+_SEL_SOLD = (".POSITIVE", "span.POSITIVE", ".s-item__caption span")
 
 
 def _extract_first_price(text: str) -> Optional[float]:
@@ -68,14 +95,19 @@ def _to_comps_record(raw: Dict[str, Any], query: str) -> CompsRecord:
 
 async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
     """Parse eBay sold listing cards from the current page."""
-    cards = await page.query_selector_all("li.s-item")
+    cards = await page.query_selector_all(_SEL_CARDS[0])
+    if not cards:
+        for fallback in _SEL_CARDS[1:]:
+            cards = await page.query_selector_all(fallback)
+            if cards:
+                log.warning("eBay card selector %r missed; %r matched", _SEL_CARDS[0], fallback)
+                break
+
     results: List[Dict[str, Any]] = []
 
     for card in cards[:limit + 5]:  # fetch a few extra to account for promos
-        # Skip "Shop on eBay" promo cards
-        title_el = await card.query_selector(".s-item__title span[role='heading']")
-        if title_el is None:
-            title_el = await card.query_selector(".s-item__title")
+        # Title
+        title_el = await query_first(card, _SEL_TITLE)
         if title_el is None:
             continue
 
@@ -84,20 +116,22 @@ async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
             continue
 
         # Price
-        price_el = await card.query_selector(".s-item__price")
+        price_el = await query_first(card, _SEL_PRICE)
         price_text = (await price_el.inner_text()).strip() if price_el else ""
         price = _extract_first_price(price_text)
 
         # Link
-        link_el = await card.query_selector("a.s-item__link")
+        link_el = await query_first(card, _SEL_LINK)
         url = (await link_el.get_attribute("href")) if link_el else ""
 
-        # Image
-        img_el = await card.query_selector(".s-item__image-wrapper img")
+        # Image — filter placeholders
+        img_el = await query_first(card, _SEL_IMAGE)
         image = (await img_el.get_attribute("src")) if img_el else ""
+        if is_placeholder_image(image):
+            image = ""
 
         # Sold indicator
-        sold_el = await card.query_selector(".POSITIVE")
+        sold_el = await query_first(card, _SEL_SOLD)
         sold_text = (await sold_el.inner_text()).strip() if sold_el else ""
 
         results.append({
@@ -144,6 +178,12 @@ async def search_sold(
             f"?_nkw={quote_plus(query)}&LH_Sold=1&LH_Complete=1&_sop=13"
         )
         await browser.get(url)
+
+        # Check for CAPTCHA before parsing
+        if await detect_captcha(browser.page):
+            log.warning("eBay returned CAPTCHA page for query: %s", query)
+            return []
+
         await browser.scroll_to_bottom()
 
         raw_results = await _parse_results(browser.page, limit)

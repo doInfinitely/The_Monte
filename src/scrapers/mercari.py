@@ -8,10 +8,55 @@ from urllib.parse import quote_plus
 
 from ..cache.keys import key_query_to_comps
 from ..core.models import CompsRecord
+from .base import detect_captcha, is_placeholder_image, query_first
 
 log = logging.getLogger(__name__)
 
 _SOURCE = "mercari"
+
+# ---------------------------------------------------------------------------
+# Selector chains — ordered by preference (most specific first).
+# ---------------------------------------------------------------------------
+
+_SEL_CARDS = (
+    "[data-testid='ItemCell']",
+    "[data-testid='SearchResults'] a",
+    "a[href*='/item/']",
+)
+
+# Used for initial SPA wait — try each until one appears
+_SEL_SPA_WAIT = (
+    "[data-testid='ItemCell']",
+    "[data-testid='SearchResults']",
+    "a[href*='/item/']",
+)
+
+_SEL_TITLE = (
+    "[data-testid='ItemName']",
+    "[data-testid='ItemInfo'] span",
+    "span[class*='ItemName']",
+    "span",
+)
+
+_SEL_PRICE = (
+    "[data-testid='ItemPrice']",
+    "span[class*='price']",
+    "span[class*='Price']",
+)
+
+_SEL_IMAGE = (
+    "img[src*='mercdn']",
+    "img[src*='static.mercdn']",
+    "img[data-testid]",
+    "img",
+)
+
+_SEL_SOLD = (
+    "[data-testid='SoldBadge']",
+    "span[class*='sold']",
+    "span[class*='Sold']",
+    "div[class*='sold']",
+)
 
 
 def _extract_first_price(text: str) -> Optional[float]:
@@ -68,18 +113,19 @@ def _to_comps_record(raw: Dict[str, Any], query: str) -> CompsRecord:
 
 async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
     """Parse Mercari sold listing cards from the current page."""
-    # Try data-testid first, then fallback
-    cards = await page.query_selector_all("[data-testid='ItemCell']")
-    if not cards:
-        cards = await page.query_selector_all("a[href*='/item/']")
+    cards: List[Any] = []
+    for sel in _SEL_CARDS:
+        cards = await page.query_selector_all(sel)
+        if cards:
+            if sel != _SEL_CARDS[0]:
+                log.warning("Mercari card selector %r missed; %r matched", _SEL_CARDS[0], sel)
+            break
 
     results: List[Dict[str, Any]] = []
 
     for card in cards[:limit + 3]:
         # Title
-        title_el = await card.query_selector("[data-testid='ItemName']")
-        if title_el is None:
-            title_el = await card.query_selector("span")
+        title_el = await query_first(card, _SEL_TITLE)
         if title_el is None:
             continue
 
@@ -88,9 +134,7 @@ async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
             continue
 
         # Price
-        price_el = await card.query_selector("[data-testid='ItemPrice']")
-        if price_el is None:
-            price_el = await card.query_selector("span[class*='price']")
+        price_el = await query_first(card, _SEL_PRICE)
         price_text = (await price_el.inner_text()).strip() if price_el else ""
         price = _extract_first_price(price_text)
 
@@ -100,14 +144,14 @@ async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
             link_el = await card.query_selector("a[href*='/item/']")
             url = (await link_el.get_attribute("href")) if link_el else ""
 
-        # Image
-        img_el = await card.query_selector("img")
+        # Image — prefer Mercari CDN images, filter placeholders
+        img_el = await query_first(card, _SEL_IMAGE)
         image = (await img_el.get_attribute("src")) if img_el else ""
+        if is_placeholder_image(image):
+            image = ""
 
         # Sold indicator
-        sold_el = await card.query_selector("[data-testid='SoldBadge']")
-        if sold_el is None:
-            sold_el = await card.query_selector("span[class*='sold']")
+        sold_el = await query_first(card, _SEL_SOLD)
         sold_text = (await sold_el.inner_text()).strip() if sold_el else ""
 
         results.append({
@@ -155,9 +199,25 @@ async def search_sold(
         )
         await browser.get(url)
 
-        # React SPA — wait for card selector before parsing
-        card_sel = "[data-testid='ItemCell']"
-        await browser.wait_for(card_sel)
+        # Check for CAPTCHA before waiting for SPA
+        if await detect_captcha(browser.page):
+            log.warning("Mercari returned CAPTCHA page for query: %s", query)
+            return []
+
+        # React SPA — try multiple selectors in case testid names change
+        spa_loaded = False
+        for sel in _SEL_SPA_WAIT:
+            if await browser.wait_for(sel, timeout_ms=10_000):
+                spa_loaded = True
+                if sel != _SEL_SPA_WAIT[0]:
+                    log.warning(
+                        "Mercari SPA wait selector %r missed; %r worked",
+                        _SEL_SPA_WAIT[0],
+                        sel,
+                    )
+                break
+        if not spa_loaded:
+            log.warning("Mercari SPA did not render any known card selectors for: %s", query)
 
         raw_results = await _parse_results(browser.page, limit)
         records = [_to_comps_record(r, query) for r in raw_results]

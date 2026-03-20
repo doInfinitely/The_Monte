@@ -8,10 +8,57 @@ from urllib.parse import quote_plus
 
 from ..cache.keys import key_query_to_comps
 from ..core.models import CompsRecord
+from .base import detect_captcha, is_placeholder_image, query_first
 
 log = logging.getLogger(__name__)
 
 _SOURCE = "poshmark"
+
+# ---------------------------------------------------------------------------
+# Selector chains — ordered by preference (most specific first).
+# ---------------------------------------------------------------------------
+
+_SEL_CARDS = (
+    "[data-et-name='listing']",
+    ".card--small",
+    ".tile",
+    "div[class*='listing']",
+)
+
+_SEL_TITLE = (
+    ".tile__title",
+    "a[title]",
+    "span[class*='title']",
+    ".listing__title",
+)
+
+_SEL_PRICE = (
+    ".fw--bold",
+    "span[class*='price']",
+    "span[class*='Price']",
+    "div[class*='price']",
+)
+
+_SEL_LINK = (
+    "a[href*='/listing/']",
+    "a.tile__covershot",
+    "a",
+)
+
+_SEL_IMAGE = (
+    "img.tile__photo",
+    "img[data-src*='poshmark']",
+    "img[src*='poshmark']",
+    "img[src*='cloudfront']",
+    "img",
+)
+
+_SEL_SOLD = (
+    ".sold-tag",
+    "[class*='sold']",
+    "span.sold-tag",
+    "div[class*='Sold']",
+)
 
 
 def _extract_first_price(text: str) -> Optional[float]:
@@ -68,18 +115,19 @@ def _to_comps_record(raw: Dict[str, Any], query: str) -> CompsRecord:
 
 async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
     """Parse Poshmark sold listing cards from the current page."""
-    # Try data-et-name first, then fallback
-    cards = await page.query_selector_all("[data-et-name='listing']")
-    if not cards:
-        cards = await page.query_selector_all(".card--small")
+    cards: List[Any] = []
+    for sel in _SEL_CARDS:
+        cards = await page.query_selector_all(sel)
+        if cards:
+            if sel != _SEL_CARDS[0]:
+                log.warning("Poshmark card selector %r missed; %r matched", _SEL_CARDS[0], sel)
+            break
 
     results: List[Dict[str, Any]] = []
 
     for card in cards[:limit + 3]:
         # Title
-        title_el = await card.query_selector(".tile__title")
-        if title_el is None:
-            title_el = await card.query_selector("a[title]")
+        title_el = await query_first(card, _SEL_TITLE)
         if title_el is None:
             continue
 
@@ -88,26 +136,22 @@ async def _parse_results(page: Any, limit: int) -> List[Dict[str, Any]]:
             continue
 
         # Price
-        price_el = await card.query_selector(".fw--bold")
-        if price_el is None:
-            price_el = await card.query_selector("span[class*='price']")
+        price_el = await query_first(card, _SEL_PRICE)
         price_text = (await price_el.inner_text()).strip() if price_el else ""
         price = _extract_first_price(price_text)
 
         # Link / URL
-        link_el = await card.query_selector("a[href*='/listing/']")
+        link_el = await query_first(card, _SEL_LINK)
         url = (await link_el.get_attribute("href")) if link_el else ""
 
-        # Image
-        img_el = await card.query_selector("img.tile__photo")
-        if img_el is None:
-            img_el = await card.query_selector("img")
+        # Image — filter placeholders
+        img_el = await query_first(card, _SEL_IMAGE)
         image = (await img_el.get_attribute("src")) if img_el else ""
+        if is_placeholder_image(image):
+            image = ""
 
         # Sold indicator
-        sold_el = await card.query_selector(".sold-tag")
-        if sold_el is None:
-            sold_el = await card.query_selector("[class*='sold']")
+        sold_el = await query_first(card, _SEL_SOLD)
         sold_text = (await sold_el.inner_text()).strip() if sold_el else ""
 
         results.append({
@@ -154,6 +198,12 @@ async def search_sold(
             f"?query={quote_plus(query)}&type=listings&availability=sold_out"
         )
         await browser.get(url)
+
+        # Check for CAPTCHA before parsing
+        if await detect_captcha(browser.page):
+            log.warning("Poshmark returned CAPTCHA page for query: %s", query)
+            return []
+
         await browser.scroll_to_bottom()
 
         raw_results = await _parse_results(browser.page, limit)

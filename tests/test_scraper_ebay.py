@@ -84,7 +84,7 @@ def test_to_comps_record_no_price():
     assert rec.proof_confidence == 0.4
 
 
-# -- _parse_results with mock elements ----------------------------------------
+# -- mock element helpers ------------------------------------------------------
 
 def _make_mock_element(text="", attrs=None, children=None):
     """Create a mock element with inner_text and get_attribute."""
@@ -108,12 +108,22 @@ def _make_card(title="Test Item", price="$50.00", url="https://ebay.com/itm/999"
     sold_el = _make_mock_element(sold_text) if sold_text else None
 
     children = {
+        # Primary selectors
         ".s-item__title span[role='heading']": title_el,
-        ".s-item__title": title_el,
         ".s-item__price": price_el,
         "a.s-item__link": link_el,
         ".s-item__image-wrapper img": img_el,
         ".POSITIVE": sold_el,
+        # Fallback selectors
+        ".s-item__title": title_el,
+        "h3.s-item__title": title_el,
+        "span.s-item__price": price_el,
+        "span[class*='price']": price_el,
+        "a[href*='/itm/']": link_el,
+        ".s-item__image img": img_el,
+        "img[src*='ebayimg']": img_el,
+        "span.POSITIVE": sold_el,
+        ".s-item__caption span": sold_el,
     }
     card = _make_mock_element(children=children)
     return card
@@ -152,6 +162,18 @@ async def test_parse_results_respects_limit():
     assert len(results) == 3
 
 
+@pytest.mark.asyncio
+async def test_parse_results_filters_placeholder_images():
+    """Cards with placeholder image URLs should get image set to empty."""
+    cards = [_make_card(title="Item", image="data:image/gif;base64,placeholder")]
+    page = AsyncMock()
+    page.query_selector_all = AsyncMock(return_value=cards)
+
+    results = await _parse_results(page, limit=10)
+    assert len(results) == 1
+    assert results[0]["image"] == ""
+
+
 # -- search_sold integration --------------------------------------------------
 
 @pytest.mark.asyncio
@@ -162,6 +184,9 @@ async def test_search_sold_source():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title="Test", price="$25.00"),
     ])
+    # CAPTCHA detection returns False (no CAPTCHA)
+    browser.page.title = AsyncMock(return_value="eBay Search")
+    browser.page.evaluate = AsyncMock(return_value="Some results here")
 
     comps = await search_sold("test query", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
     assert len(comps) >= 1
@@ -177,6 +202,8 @@ async def test_search_sold_cap_respected():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title=f"Item {i}", price=f"${10+i}.00") for i in range(20)
     ])
+    browser.page.title = AsyncMock(return_value="eBay")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("test", {"max_text_comps_fetched": 5}, cache=None, browser=browser)
     assert len(comps) <= 5
@@ -217,6 +244,8 @@ async def test_search_sold_cache_miss():
     browser.page.query_selector_all = AsyncMock(return_value=[
         _make_card(title="Fresh Item", price="$30.00"),
     ])
+    browser.page.title = AsyncMock(return_value="eBay")
+    browser.page.evaluate = AsyncMock(return_value="results")
 
     comps = await search_sold("fresh query", {"max_text_comps_fetched": 10}, cache=cache, browser=browser)
     assert len(comps) >= 1
@@ -230,4 +259,16 @@ async def test_search_sold_browser_error():
     browser.get.side_effect = RuntimeError("Connection failed")
 
     comps = await search_sold("error query", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
+    assert comps == []
+
+
+@pytest.mark.asyncio
+async def test_search_sold_captcha_returns_empty():
+    """CAPTCHA detection causes early return with empty list."""
+    browser = AsyncMock()
+    browser.page = AsyncMock()
+    browser.page.title = AsyncMock(return_value="Security Check")
+    browser.page.evaluate = AsyncMock(return_value="Please verify you are human to continue")
+
+    comps = await search_sold("captcha query", {"max_text_comps_fetched": 10}, cache=None, browser=browser)
     assert comps == []
