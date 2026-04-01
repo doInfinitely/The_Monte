@@ -1,17 +1,17 @@
 {
-  "n_runs": 20,
+  "n_runs": 25,
   "completion_rate": 1.0,
   "json_validity_rate": 1.0,
-  "sold_comps_kept_avg": 7.55,
+  "sold_comps_kept_avg": 5.2,
   "sold_comps_kept_p95": 10,
   "avg_image_compares": 0.0,
   "latency_ms": {
-    "id_avg": 2090.6,
-    "id_p95": 2999,
+    "id_avg": 1711.4,
+    "id_p95": 2390,
     "price_avg": 0.0,
     "price_p95": 0,
-    "listing_avg": 8390.4,
-    "listing_p95": 11626
+    "listing_avg": 4171.12,
+    "listing_p95": 5750
   },
   "cost_usd": {
     "avg": 0.0,
