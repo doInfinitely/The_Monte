@@ -14,61 +14,13 @@ format:
 init:
 	$(PIP) install -U pip
 	$(PIP) install -r requirements.txt
-	$(PY) -m playwright install || true
-	mkdir -p logs results results/mcts src/scrapers/fixtures samples/baseline_10 samples/ref_25
+	mkdir -p logs results/style_mcts
 
-# --- core contracts ---
-test-core:
-	pytest -q tests/test_core_models.py tests/test_core_schema.py tests/test_etsy_rules.py
+# --- style MCTS ---
+style:
+	$(PY) -m scripts.style_run --corpus $(CORPUS) --essay $(ESSAY)
 
-# --- cache ---
-test-cache:
-	pytest -q tests/test_cache.py
-
-# --- scrapers (offline fixtures + aggregator) ---
-test-scrapers-fixtures:
-	pytest -q tests/test_scraper_ebay.py tests/test_scraper_mercari.py tests/test_scraper_poshmark.py tests/test_scraper_aggregator.py
-
-# optional live smoke (not in CI)
-scrape-smoke:
-	$(PY) -m scripts.scrape_smoke --query "$(QUERY)"
-
-# --- normalize ---
-test-normalize:
-	pytest -q tests/test_price_parse.py tests/test_condition.py tests/test_bundle.py tests/test_dedupe.py tests/test_score.py tests/test_filter_rank.py
-
-# --- pipeline unit tests (pricing + listing + fast_id + query_builder + stream) ---
-test-pipeline-unit:
-	pytest -q tests/test_pricing.py tests/test_listing.py tests/test_fast_id.py tests/test_query_builder.py tests/test_stream.py
-
-# --- orchestrator / api ---
-test-orchestrator:
-	pytest -q tests/test_orchestrator.py tests/test_api.py
-
-serve:
-	$(PY) -m src.api.app
-
-serve-smoke:
-	$(PY) -m scripts.serve_smoke
-
-# --- metrics / baseline ---
-baseline:
-	$(PY) -m scripts.baseline_10 --dir "$(DIR)" --n $(N)
-
-report:
-	$(PY) -m scripts.report --log "$(LOG)"
-
-test-report:
-	pytest -q tests/test_report.py
-
-# --- metrics ---
-test-metrics:
-	pytest -q tests/test_metrics.py tests/test_metrics_report.py
-
-# --- MCTS ---
-mcts:
-	$(PY) -m scripts.mcts_run --ref "$(REF)" --max_variants $(MAX_VARIANTS) --budget $(BUDGET)
-
+# --- tests ---
 test-mcts:
 	pytest -q tests/test_mcts_tree.py tests/test_mcts_ucb.py tests/test_mcts_parallel.py tests/test_mcts_events.py tests/test_mcts_runner.py tests/test_mcts_reward.py
 
@@ -77,12 +29,6 @@ test-tuning:
 
 test-viz:
 	pytest -q tests/test_viz.py
-
-test-browser:
-	pytest -q tests/test_browser_wrapper.py
-
-viz:
-	$(PY) -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000 --reload
 
 # --- meta ---
 test-all:

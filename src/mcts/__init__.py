@@ -1,4 +1,4 @@
-"""MCTS — Monte Carlo Tree Search for prompt optimization."""
+"""MCTS — Monte Carlo Tree Search for writing style optimization."""
 from .tree import MCTSNode, MCTSTree
 from .ucb import q_eff, ucb_score, select_child, ucb_components
 from .parallel import (
@@ -12,4 +12,4 @@ from .parallel import (
 )
 from .runner import MCTSRunner, MCTSConfig, MCTSResult
 from .events import EventStore, EventType, MCTSEvent
-from .reward import compute_reward
+from .reward import StyleProfile, build_style_profile, compute_style_reward, compute_style_reward_async

@@ -1,4 +1,4 @@
-"""Bounded MCTS runner — main loop calling the pipeline evaluator."""
+"""Bounded MCTS runner — main loop with pluggable evaluator and expand functions."""
 from __future__ import annotations
 
 import asyncio
@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from ..core.config import settings
 from .tree import MCTSTree, MCTSNode
 from .ucb import select_child
 from .parallel import (
@@ -29,17 +28,19 @@ log = logging.getLogger(__name__)
 # -- LLM-based rewrite operator ------------------------------------------
 
 _REWRITE_SYSTEM_PROMPT = """\
-You are a prompt engineer specializing in optimizing system prompts for \
-LLM-based Etsy listing generators.
+You are a writing style editor. You will receive an essay. Rewrite it \
+to say the same things but with different stylistic choices: sentence \
+structure, word choice, paragraph rhythm, use of rhetorical devices, \
+level of formality, and so on.
 
-You will receive a system prompt. Rewrite it to make it better — try a \
-different structure, emphasis, tone, or strategy. The result must be a \
-complete, self-contained system prompt that could replace the original.
+Preserve ALL substantive content, arguments, and technical details.
+Change ONLY the style — how things are said, not what is said.
 
-Rules:
-- Preserve the JSON output schema exactly (field names, constraints).
-- Do NOT add markdown fences, commentary, or explanation around your output.
-- Return ONLY the rewritten system prompt text."""
+Try something meaningfully different from the input: if the input is \
+formal, try being more conversational (or vice versa). If it uses long \
+sentences, try shorter ones. If it's hedging, try being more direct.
+
+Return ONLY the rewritten essay, no commentary."""
 
 _rewrite_client = None
 _rewrite_provider: str = "openai"
@@ -102,11 +103,11 @@ async def _default_expand_fn(parent_prompt: str) -> str:
 
 @dataclass
 class MCTSConfig:
-    budget_usd: float = settings.mcts_budget_usd
-    max_variants: int = settings.mcts_max_variants
-    c: float = settings.ucb_c
-    vl_n: float = settings.vl_n
-    vl_w: float = settings.vl_w
+    budget_usd: float = 100.0
+    max_variants: int = 15
+    c: float = 1.25
+    vl_n: float = 1.0
+    vl_w: float = 1.0
     num_workers: int = 4
     # progressive widening: |children| <= k * N^alpha
     pw_k: float = 2.0
